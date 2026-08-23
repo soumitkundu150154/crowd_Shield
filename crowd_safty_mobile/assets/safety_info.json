@@ -1,0 +1,12 @@
+{
+  "emergency_contacts": [
+    { "name": "Venue Control Room", "number": "+91-00000-00000" },
+    { "name": "Local Police", "number": "100" },
+    { "name": "Ambulance", "number": "108" }
+  ],
+  "nearest_exits": [
+    { "name": "Main Gate Exit", "note": "North side, near the entrance" },
+    { "name": "Emergency Exit B", "note": "East wing, past the food court" },
+    { "name": "Emergency Exit C", "note": "West wing, near parking" }
+  ]
+}
