@@ -16,12 +16,11 @@ completions API.
 
 import json
 import os
-
 import requests
 
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")  # <-- paste your key here if not using the env var
+from env_loader import get_groq_api_key, get_groq_model
+
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_MODEL = "llama-3.3-70b-versatile"
 
 # Languages generated per announcement. Add/remove based on your venue's audience.
 ANNOUNCEMENT_LANGUAGES = ["English", "Hindi", "Bengali"]
@@ -35,7 +34,9 @@ def generate_announcement(camera_name: str, risk: dict, bottlenecks: list,
     configured or the request fails, so the rest of the pipeline never
     depends on this succeeding.
     """
-    if not GROQ_API_KEY:
+    api_key = get_groq_api_key()
+    model = get_groq_model()
+    if not api_key:
         return _fallback(camera_name, risk, recommendations)
 
     lang_list = ", ".join(ANNOUNCEMENT_LANGUAGES)
@@ -64,9 +65,9 @@ movement, not panic. Respond ONLY as JSON in this exact shape, no other text:
     try:
         resp = requests.post(
             GROQ_API_URL,
-            headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
             json={
-                "model": GROQ_MODEL,
+                "model": model,
                 "messages": [{"role": "user", "content": prompt}],
                 "temperature": 0.4,
                 "max_tokens": 500,

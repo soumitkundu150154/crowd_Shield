@@ -32,10 +32,13 @@ import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel
 from ultralytics import YOLO
 
 from csrnet_model import load_csrnet, csrnet_density
 from announcement_service import generate_announcement
+from chat_service import chat_with_copilot
+from env_loader import get_groq_api_key, get_groq_model
 
 app = FastAPI(title="CrowdShield Control Room API")
 
@@ -88,6 +91,9 @@ venue_state = {
     "_map_path": None,
     "cameras": {},  # camera_id -> {id, name, x, y, video_path, status}
 }
+
+# Live cache of latest telemetry per camera for AI Copilot grounding
+latest_camera_telemetry: dict = {}
 
 
 def save_state():
@@ -237,6 +243,53 @@ async def start_all_cameras():
             started.append(camera_id)
     save_state()
     return {"started": started}
+
+
+@app.delete("/venue")
+async def delete_venue():
+    """Resets the venue completely: stops all camera feeds and wipes config."""
+    global venue_state, latest_camera_telemetry
+    with venue_lock:
+        for cam in venue_state.get("cameras", {}).values():
+            cam["status"] = "stopped"
+        venue_state = {
+            "venue_id": None,
+            "venue_name": None,
+            "map_image_url": None,
+            "_map_path": None,
+            "cameras": {},
+        }
+        latest_camera_telemetry.clear()
+        save_state()
+    return {"ok": True, "message": "Venue reset successfully"}
+
+
+class ChatRequest(BaseModel):
+    message: str
+    history: Optional[list] = None
+
+
+@app.post("/venue/chat")
+async def chat_endpoint(req: ChatRequest):
+    """Sends user query + full live venue context to Groq AI Copilot."""
+    res = chat_with_copilot(
+        message=req.message,
+        history=req.history,
+        venue_info=venue_state,
+        live_metrics=latest_camera_telemetry,
+    )
+    return res
+
+
+@app.get("/venue/ai/status")
+async def ai_status():
+    """Returns AI status and whether a Groq API key is present."""
+    key = get_groq_api_key()
+    model = get_groq_model()
+    return {
+        "has_groq_key": bool(key),
+        "model": model,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -491,6 +544,17 @@ def process_camera_feed(camera_id: str):
             "trend": trend,
             "announcement": last_announcement,
             "image_b64": base64.b64encode(jpg.tobytes()).decode("utf-8"),
+        }
+        latest_camera_telemetry[camera_id] = {
+            "camera_id": camera_id,
+            "camera_name": camera["name"],
+            "count": round(density_estimate, 1),
+            "risk": risk,
+            "bottlenecks": flow["bottlenecks"],
+            "reverse_flow_cells": flow["reverse_flow_cells"],
+            "recommendations": actions,
+            "trend": trend,
+            "announcement": last_announcement,
         }
         broadcast_from_thread(payload)
 

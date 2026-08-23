@@ -63,3 +63,7 @@ app.*.map.json
 /backend/storage/cache/
 
 .venv/
+.env
+.env.*
+backend/.env
+backend/storage/videos/*

@@ -5,6 +5,7 @@ import '../models/venue_models.dart';
 import '../services/api_service.dart';
 import '../services/dashboard_socket.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ai_copilot_panel.dart';
 import '../widgets/trend_chart.dart';
 import 'camera_plot_screen.dart';
 import 'venue_setup_screen.dart';
@@ -26,6 +27,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   final _socket = DashboardSocket();
   final Map<String, CameraUpdate> _latest = {};
   String? _selectedCameraId;
+  bool _showCopilot = false;
 
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnim;
@@ -162,24 +164,38 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
 
     return Scaffold(
-      body: Column(
+      body: Stack(
         children: [
-          // ── Custom header bar ──
-          _buildHeader(overallHigh, totalCount),
-          const Divider(height: 1),
-          // ── Main content ──
-          Expanded(
-            child: Row(
-              children: [
-                // ── Map panel ──
-                Expanded(flex: 3, child: _buildMapPanel()),
-                // ── Vertical divider ──
-                Container(width: 1, color: CS.border),
-                // ── Detail sidebar ──
-                SizedBox(width: 400, child: _buildDetailPanel(selected)),
-              ],
-            ),
+          Column(
+            children: [
+              // ── Custom header bar ──
+              _buildHeader(overallHigh, totalCount),
+              const Divider(height: 1),
+              // ── Main content ──
+              Expanded(
+                child: Row(
+                  children: [
+                    // ── Map panel ──
+                    Expanded(flex: 3, child: _buildMapPanel()),
+                    // ── Vertical divider ──
+                    Container(width: 1, color: CS.border),
+                    // ── Detail sidebar ──
+                    SizedBox(width: 400, child: _buildDetailPanel(selected)),
+                  ],
+                ),
+              ),
+            ],
           ),
+          // ── Floating AI Copilot Panel ──
+          if (_showCopilot)
+            Positioned(
+              top: 75,
+              right: 20,
+              bottom: 20,
+              child: AiCopilotPanel(
+                onClose: () => setState(() => _showCopilot = false),
+              ),
+            ),
         ],
       ),
     );
@@ -290,7 +306,56 @@ class _DashboardScreenState extends State<DashboardScreen>
             color: highRiskCount > 0 ? CS.riskHigh : CS.riskLow,
             glow: highRiskCount > 0,
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 14),
+          // ── AI Copilot Button ──
+          InkWell(
+            onTap: () => setState(() => _showCopilot = !_showCopilot),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: _showCopilot
+                      ? [CS.accent.withValues(alpha: 0.28), CS.accent.withValues(alpha: 0.12)]
+                      : [CS.bgSurface.withValues(alpha: 0.8), CS.bgSurface.withValues(alpha: 0.4)],
+                ),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: _showCopilot ? CS.accent : CS.accent.withValues(alpha: 0.35),
+                ),
+                boxShadow: _showCopilot
+                    ? [
+                        BoxShadow(
+                          color: CS.accent.withValues(alpha: 0.25),
+                          blurRadius: 12,
+                          spreadRadius: 1,
+                        )
+                      ]
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    color: _showCopilot ? CS.accent : CS.accent.withValues(alpha: 0.85),
+                    size: 16,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'AI COPILOT',
+                    style: TextStyle(
+                      color: _showCopilot ? CS.accent : CS.textPrimary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
           // ── Settings menu ──
           PopupMenuButton<String>(
             icon: Container(

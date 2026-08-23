@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:http/http.dart' as http;
+
 import '../models/venue_models.dart';
 
 /// Change this if the FastAPI backend runs somewhere other than localhost.
@@ -19,9 +21,12 @@ class ApiService {
     required String venueName,
     required File mapImage,
   }) async {
-    final req = http.MultipartRequest('POST', Uri.parse('$kApiBaseUrl/venue/map'))
-      ..fields['name'] = venueName
-      ..files.add(await http.MultipartFile.fromPath('map_image', mapImage.path));
+    final req =
+        http.MultipartRequest('POST', Uri.parse('$kApiBaseUrl/venue/map'))
+          ..fields['name'] = venueName
+          ..files.add(
+            await http.MultipartFile.fromPath('map_image', mapImage.path),
+          );
     final streamed = await req.send();
     final res = await http.Response.fromStream(streamed);
     if (res.statusCode != 200) {
@@ -42,11 +47,12 @@ class ApiService {
     required double y,
     required File video,
   }) async {
-    final req = http.MultipartRequest('POST', Uri.parse('$kApiBaseUrl/venue/cameras'))
-      ..fields['name'] = name
-      ..fields['x'] = x.toString()
-      ..fields['y'] = y.toString()
-      ..files.add(await http.MultipartFile.fromPath('video', video.path));
+    final req =
+        http.MultipartRequest('POST', Uri.parse('$kApiBaseUrl/venue/cameras'))
+          ..fields['name'] = name
+          ..fields['x'] = x.toString()
+          ..fields['y'] = y.toString()
+          ..files.add(await http.MultipartFile.fromPath('video', video.path));
     final streamed = await req.send();
     final res = await http.Response.fromStream(streamed);
     if (res.statusCode != 200) {
@@ -71,6 +77,33 @@ class ApiService {
     }
     // Delete the venue config
     await http.delete(Uri.parse('$kApiBaseUrl/venue'));
+  }
+
+  /// Sends a message and chat history to the Groq-powered AI Copilot.
+  Future<Map<String, dynamic>> sendChatMessage({
+    required String message,
+    List<Map<String, String>>? history,
+  }) async {
+    final res = await http.post(
+      Uri.parse('$kApiBaseUrl/venue/chat'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'message': message, 'history': history ?? []}),
+    );
+    if (res.statusCode != 200) {
+      throw Exception('AI Chat request failed: ${res.body}');
+    }
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  /// Checks AI Copilot status and whether a Groq API key is present.
+  Future<Map<String, dynamic>> getAiStatus() async {
+    try {
+      final res = await http.get(Uri.parse('$kApiBaseUrl/venue/ai/status'));
+      if (res.statusCode == 200) {
+        return jsonDecode(res.body) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return {'has_groq_key': false, 'model': 'openai/gpt-oss-20b'};
   }
 
   String mapImageFullUrl(String relativeUrl) => '$kApiBaseUrl$relativeUrl';
