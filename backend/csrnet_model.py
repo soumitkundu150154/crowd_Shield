@@ -74,7 +74,25 @@ def load_csrnet(weights_path: Path) -> Tuple[Optional[CSRNet], Optional[torch.de
 
 
 @torch.no_grad()
-def csrnet_density(model: CSRNet, device: torch.device, frame_bgr: np.ndarray) -> float:
+def csrnet_density(model: CSRNet, device: torch.device, frame_bgr: np.ndarray,
+                    max_side: int = 640) -> float:
+    """Runs CSRNet on a frame, downscaling first if it's larger than
+    max_side on its longest edge.
+
+    This matters a lot on CPU: CSRNet's VGG16 frontend run on a full
+    1080p/4K frame can take tens of seconds per frame -- easily looking
+    like the process has hung when it's actually just grinding through
+    convolutions. Downscaling first cuts that dramatically. The density
+    map sum stays a valid relative count either way (it's an estimate,
+    not a literal per-pixel headcount), so this doesn't meaningfully hurt
+    accuracy for the risk-scoring use case.
+    """
+    h, w = frame_bgr.shape[:2]
+    longest = max(h, w)
+    if longest > max_side:
+        scale = max_side / longest
+        frame_bgr = cv2.resize(frame_bgr, (int(w * scale), int(h * scale)))
+
     rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
     tensor = _preprocess(rgb).unsqueeze(0).to(device)
     density_map = model(tensor)

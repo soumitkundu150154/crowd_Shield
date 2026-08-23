@@ -24,6 +24,7 @@ import threading
 import time
 import uuid
 from collections import deque
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -54,9 +55,12 @@ app.add_middleware(
 BASE_DIR = Path(__file__).parent
 STORAGE_DIR = BASE_DIR / "storage"
 VIDEOS_DIR = STORAGE_DIR / "videos"
+INCIDENT_PHOTOS_DIR = STORAGE_DIR / "incident_photos"
 STORAGE_DIR.mkdir(exist_ok=True)
 VIDEOS_DIR.mkdir(exist_ok=True)
+INCIDENT_PHOTOS_DIR.mkdir(exist_ok=True)
 VENUE_STATE_FILE = STORAGE_DIR / "venue.json"
+INCIDENTS_FILE = STORAGE_DIR / "incidents.json"
 
 # ---------------------------------------------------------------------------
 # Models — loaded once at startup.
@@ -111,6 +115,29 @@ def load_state():
 load_state()
 
 # ---------------------------------------------------------------------------
+# Incident reports — submitted by the mobile citizen app, reviewed by the
+# operator in the control room. Same simple JSON-file persistence as the
+# venue config.
+# ---------------------------------------------------------------------------
+incidents_lock = threading.Lock()
+incidents: list = []
+
+
+def save_incidents():
+    with open(INCIDENTS_FILE, "w") as f:
+        json.dump(incidents, f, indent=2)
+
+
+def load_incidents():
+    global incidents
+    if INCIDENTS_FILE.exists():
+        with open(INCIDENTS_FILE) as f:
+            incidents = json.load(f)
+
+
+load_incidents()
+
+# ---------------------------------------------------------------------------
 # Dashboard WebSocket clients
 # ---------------------------------------------------------------------------
 dashboard_clients: set[WebSocket] = set()
@@ -133,6 +160,156 @@ def broadcast_from_thread(payload: dict):
     asyncio loop to actually push data over the websockets."""
     if main_loop is not None:
         asyncio.run_coroutine_threadsafe(broadcast(payload), main_loop)
+
+
+# ---------------------------------------------------------------------------
+# Public WebSocket clients — the mobile citizen app. Deliberately SEPARATE
+# from /ws/dashboard: citizens should never receive raw camera frames or
+# per-cell tracking detail, only a zone's risk level and any public-facing
+# announcement. Reuses the existing latest_camera_telemetry cache (already
+# populated for the AI Copilot) instead of a second duplicate cache.
+# ---------------------------------------------------------------------------
+public_clients: set[WebSocket] = set()
+
+
+async def broadcast_public(payload: dict):
+    dead = []
+    for ws in public_clients:
+        try:
+            await ws.send_text(json.dumps(payload))
+        except Exception:
+            dead.append(ws)
+    for ws in dead:
+        public_clients.discard(ws)
+
+
+def broadcast_public_from_thread(payload: dict):
+    if main_loop is not None:
+        asyncio.run_coroutine_threadsafe(broadcast_public(payload), main_loop)
+
+
+@app.websocket("/ws/public")
+async def public_ws(websocket: WebSocket):
+    """The mobile app connects here for live zone risk + announcements."""
+    global main_loop
+    main_loop = asyncio.get_event_loop()
+    await websocket.accept()
+    public_clients.add(websocket)
+    print(f"[public] connected ({len(public_clients)} total)")
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        public_clients.discard(websocket)
+        print(f"[public] disconnected ({len(public_clients)} total)")
+
+
+@app.get("/public/venue")
+async def get_public_venue():
+    """Lightweight venue snapshot for the mobile app: the map plus each
+    zone's current risk level, pulled from the same telemetry cache the
+    AI Copilot uses. No frames, no track/grid detail."""
+    if not venue_state["venue_id"]:
+        return JSONResponse({"exists": False})
+
+    zones = []
+    for cam in venue_state["cameras"].values():
+        telemetry = latest_camera_telemetry.get(cam["id"], {})
+        risk = telemetry.get("risk", {"level": "LOW", "score": 0})
+        zones.append({
+            "id": cam["id"],
+            "name": cam["name"],
+            "x": cam["x"],
+            "y": cam["y"],
+            "risk_level": risk["level"],
+            "risk_score": risk["score"],
+        })
+
+    return {
+        "exists": True,
+        "venue_id": venue_state["venue_id"],
+        "venue_name": venue_state["venue_name"],
+        "map_image_url": venue_state["map_image_url"],
+        "zones": zones,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Incident reports — citizen-submitted from the mobile app, surfaced to the
+# operator's control room immediately over the existing /ws/dashboard
+# channel so a new report shows up without a page refresh.
+# ---------------------------------------------------------------------------
+@app.post("/incidents")
+async def report_incident(
+    category: str = Form(...),          # e.g. "stampede_risk", "medical", "lost_person", "other"
+    description: str = Form(""),
+    x: float = Form(...),               # normalized 0-1 position on the venue map
+    y: float = Form(...),
+    photo: Optional[UploadFile] = File(None),
+):
+    if not venue_state["venue_id"]:
+        raise HTTPException(400, "No venue configured yet")
+
+    incident_id = str(uuid.uuid4())
+    photo_url = None
+    if photo is not None:
+        ext = Path(photo.filename).suffix or ".jpg"
+        dest = INCIDENT_PHOTOS_DIR / f"{incident_id}{ext}"
+        with open(dest, "wb") as f:
+            f.write(await photo.read())
+        photo_url = f"/incidents/{incident_id}/photo"
+
+    incident = {
+        "id": incident_id,
+        "category": category,
+        "description": description,
+        "x": x,
+        "y": y,
+        "photo_url": photo_url,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "status": "new",
+    }
+    with incidents_lock:
+        incidents.append(incident)
+        save_incidents()
+
+    await broadcast({"type": "incident_report", **incident})
+    return incident
+
+
+@app.get("/incidents")
+async def list_incidents():
+    """Newest first, for the control room to review."""
+    return {"incidents": list(reversed(incidents))}
+
+
+@app.get("/incidents/{incident_id}/photo")
+async def get_incident_photo(incident_id: str):
+    for f in INCIDENT_PHOTOS_DIR.glob(f"{incident_id}.*"):
+        return FileResponse(f)
+    raise HTTPException(404, "No photo for this incident")
+
+
+class IncidentStatusUpdate(BaseModel):
+    status: str
+
+
+@app.patch("/incidents/{incident_id}")
+async def update_incident_status(incident_id: str, body: IncidentStatusUpdate):
+    with incidents_lock:
+        found = None
+        for inc in incidents:
+            if inc["id"] == incident_id:
+                inc["status"] = body.status
+                found = inc
+                break
+        if not found:
+            raise HTTPException(404, "Incident not found")
+        save_incidents()
+
+    await broadcast({"type": "incident_status_update", "id": incident_id, "status": body.status})
+    return found
+
 
 
 # ---------------------------------------------------------------------------
@@ -469,6 +646,11 @@ def process_camera_feed(camera_id: str):
     last_announcement_time = 0.0
     last_announcement_risk_level: Optional[str] = None
 
+    # Public channel gets pushed far less often than the dashboard — only
+    # when the risk level actually changes, so a phone isn't paying data/
+    # battery for an update every 0.125s.
+    last_public_risk_level: Optional[str] = None
+
     while camera.get("status") == "running":
         start = time.time()
         ret, frame = cap.read()
@@ -556,6 +738,19 @@ def process_camera_feed(camera_id: str):
             "trend": trend,
             "announcement": last_announcement,
         }
+
+        if risk["level"] != last_public_risk_level:
+            broadcast_public_from_thread({
+                "type": "zone_update",
+                "camera_id": camera_id,
+                "camera_name": camera["name"],
+                "x": camera["x"],
+                "y": camera["y"],
+                "risk": risk,
+                "announcement": last_announcement,
+            })
+            last_public_risk_level = risk["level"]
+
         broadcast_from_thread(payload)
 
         elapsed = time.time() - start

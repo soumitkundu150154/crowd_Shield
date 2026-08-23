@@ -1,7 +1,40 @@
 {
-  "venue_id": null,
-  "venue_name": null,
-  "map_image_url": null,
-  "_map_path": null,
-  "cameras": {}
+  "venue_id": "963b1993-ba7d-4174-94e4-d3971f5bc09b",
+  "venue_name": "Venue 1",
+  "map_image_url": "/venue/map/image",
+  "_map_path": "D:\\projects\\crowdshield\\crowd_desktop_dash\\backend\\storage\\venue_map.jpeg",
+  "cameras": {
+    "1cc96235-def9-4d73-8833-5cb2c3e5e4a3": {
+      "id": "1cc96235-def9-4d73-8833-5cb2c3e5e4a3",
+      "name": "Camera 1",
+      "x": 0.5113384484228474,
+      "y": 0.22359517505148574,
+      "video_path": "D:\\projects\\crowdshield\\crowd_desktop_dash\\backend\\storage\\videos\\1cc96235-def9-4d73-8833-5cb2c3e5e4a3_nnn.mp4",
+      "status": "running"
+    },
+    "884b1b9c-a6bd-45c9-a6e9-588883aadcf9": {
+      "id": "884b1b9c-a6bd-45c9-a6e9-588883aadcf9",
+      "name": "Camera 2",
+      "x": 0.7336743393009378,
+      "y": 0.41306266548985,
+      "video_path": "D:\\projects\\crowdshield\\crowd_desktop_dash\\backend\\storage\\videos\\884b1b9c-a6bd-45c9-a6e9-588883aadcf9_Recording 2026-08-22 233607.mp4",
+      "status": "running"
+    },
+    "4997cd84-e4e1-4e5e-b806-23a8ec63aa2a": {
+      "id": "4997cd84-e4e1-4e5e-b806-23a8ec63aa2a",
+      "name": "Camera 3",
+      "x": 0.48542199488491045,
+      "y": 0.6943218593704031,
+      "video_path": "D:\\projects\\crowdshield\\crowd_desktop_dash\\backend\\storage\\videos\\4997cd84-e4e1-4e5e-b806-23a8ec63aa2a_nnn.mp4",
+      "status": "running"
+    },
+    "2a478851-2a99-44af-b28f-2cb3f4541957": {
+      "id": "2a478851-2a99-44af-b28f-2cb3f4541957",
+      "name": "Camera 4",
+      "x": 0.2801364023870418,
+      "y": 0.42718446601941745,
+      "video_path": "D:\\projects\\crowdshield\\crowd_desktop_dash\\backend\\storage\\videos\\2a478851-2a99-44af-b28f-2cb3f4541957_Recording 2026-08-22 233607.mp4",
+      "status": "running"
+    }
+  }
 }
