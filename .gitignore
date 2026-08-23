@@ -67,3 +67,7 @@ app.*.map.json
 .env.*
 backend/.env
 backend/storage/videos/*
+
+*.pth
+
+backend/csrnet_weights.pth

@@ -3,12 +3,41 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../models/incident_report.dart';
 import '../models/venue_models.dart';
 
 /// Change this if the FastAPI backend runs somewhere other than localhost.
 const String kApiBaseUrl = 'http://localhost:8000';
 
 class ApiService {
+  /// Fetches citizen-submitted incident reports (newest first).
+  Future<List<IncidentReport>> fetchIncidents() async {
+    try {
+      final res = await http.get(Uri.parse('$kApiBaseUrl/incidents'));
+      if (res.statusCode != 200) return [];
+      final body = jsonDecode(res.body);
+      final list = body['incidents'] as List? ?? [];
+      return list
+          .map((item) => IncidentReport.fromJson(item as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      print('Error fetching incidents: $e');
+      return [];
+    }
+  }
+
+  /// Updates the status of an incident report ('new', 'investigating', 'resolved').
+  Future<IncidentReport?> updateIncidentStatus(
+      String incidentId, String status) async {
+    final res = await http.patch(
+      Uri.parse('$kApiBaseUrl/incidents/$incidentId'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'status': status}),
+    );
+    if (res.statusCode != 200) return null;
+    return IncidentReport.fromJson(jsonDecode(res.body));
+  }
+
   Future<VenueConfig?> getVenue() async {
     final res = await http.get(Uri.parse('$kApiBaseUrl/venue'));
     if (res.statusCode != 200) return null;

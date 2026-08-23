@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:web_socket_channel/web_socket_channel.dart';
+import '../models/incident_report.dart';
 import 'api_service.dart';
 
 class TrendPoint {
@@ -64,12 +65,16 @@ class CameraUpdate {
 }
 
 /// Wraps the /ws/dashboard websocket and re-emits parsed camera_update
-/// messages as a Dart stream the dashboard screen can listen to.
+/// and incident_report messages as Dart streams the dashboard screen can listen to.
 class DashboardSocket {
   WebSocketChannel? _channel;
   final _controller = StreamController<CameraUpdate>.broadcast();
+  final _incidentController = StreamController<IncidentReport>.broadcast();
+  final _incidentStatusController = StreamController<Map<String, dynamic>>.broadcast();
 
   Stream<CameraUpdate> get updates => _controller.stream;
+  Stream<IncidentReport> get incidentReports => _incidentController.stream;
+  Stream<Map<String, dynamic>> get incidentStatusUpdates => _incidentStatusController.stream;
 
   void connect() {
     final wsUrl = kApiBaseUrl.replaceFirst('http', 'ws');
@@ -79,6 +84,10 @@ class DashboardSocket {
         final json = jsonDecode(message);
         if (json['type'] == 'camera_update') {
           _controller.add(CameraUpdate.fromJson(json));
+        } else if (json['type'] == 'incident_report') {
+          _incidentController.add(IncidentReport.fromJson(json));
+        } else if (json['type'] == 'incident_status_update') {
+          _incidentStatusController.add(json);
         }
       },
       onError: (_) {},
@@ -89,5 +98,8 @@ class DashboardSocket {
   void dispose() {
     _channel?.sink.close();
     _controller.close();
+    _incidentController.close();
+    _incidentStatusController.close();
   }
 }
+

@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../models/incident_report.dart';
 import '../models/venue_models.dart';
 import '../services/api_service.dart';
 import '../services/dashboard_socket.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ai_copilot_panel.dart';
+import '../widgets/reports_panel.dart';
 import '../widgets/trend_chart.dart';
 import 'camera_plot_screen.dart';
 import 'venue_setup_screen.dart';
@@ -27,7 +29,13 @@ class _DashboardScreenState extends State<DashboardScreen>
   final _socket = DashboardSocket();
   final Map<String, CameraUpdate> _latest = {};
   String? _selectedCameraId;
+  String? _selectedIncidentId;
+  int _detailTab = 0; // 0: Camera Feed, 1: Citizen Reports
+  List<IncidentReport> _incidents = [];
   bool _showCopilot = false;
+
+  StreamSubscription<IncidentReport>? _incidentSub;
+  StreamSubscription<Map<String, dynamic>>? _incidentStatusSub;
 
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnim;
@@ -47,6 +55,34 @@ class _DashboardScreenState extends State<DashboardScreen>
     _socket.updates.listen((update) {
       _buffer[update.cameraId] = update;
     });
+
+    // Listen to citizen incident reports
+    _incidentSub = _socket.incidentReports.listen((report) {
+      if (mounted) {
+        setState(() {
+          _incidents.removeWhere((r) => r.id == report.id);
+          _incidents.insert(0, report);
+        });
+      }
+    });
+
+    // Listen to incident status updates
+    _incidentStatusSub = _socket.incidentStatusUpdates.listen((data) {
+      final id = data['id'];
+      final status = data['status'];
+      if (id != null && status != null && mounted) {
+        setState(() {
+          final idx = _incidents.indexWhere((r) => r.id == id);
+          if (idx != -1) {
+            _incidents[idx].status = status;
+          }
+        });
+      }
+    });
+
+    // Load initial incidents from backend
+    _loadIncidents();
+
     // Periodically flush the buffer into _latest and trigger a single rebuild.
     _uiTimer = Timer.periodic(_uiInterval, (_) {
       if (_buffer.isNotEmpty) {
@@ -74,14 +110,26 @@ class _DashboardScreenState extends State<DashboardScreen>
     )..repeat();
   }
 
+  Future<void> _loadIncidents() async {
+    final fetched = await _api.fetchIncidents();
+    if (mounted) {
+      setState(() {
+        _incidents = fetched;
+      });
+    }
+  }
+
   @override
   void dispose() {
     _uiTimer?.cancel();
+    _incidentSub?.cancel();
+    _incidentStatusSub?.cancel();
     _socket.dispose();
     _pulseController.dispose();
     _radarController.dispose();
     super.dispose();
   }
+
 
   Color _riskColor(String? level) => CS.riskColor(level);
 
@@ -306,6 +354,20 @@ class _DashboardScreenState extends State<DashboardScreen>
             color: highRiskCount > 0 ? CS.riskHigh : CS.riskLow,
             glow: highRiskCount > 0,
           ),
+          const SizedBox(width: 12),
+          InkWell(
+            onTap: () => setState(() => _detailTab = 1),
+            borderRadius: BorderRadius.circular(12),
+            child: _StatCard(
+              icon: Icons.campaign_rounded,
+              label: 'REPORTS',
+              value: '${_incidents.length}',
+              color: _incidents.any((r) => r.status == 'new')
+                  ? CS.riskHigh
+                  : CS.accent,
+              glow: _incidents.any((r) => r.status == 'new'),
+            ),
+          ),
           const SizedBox(width: 14),
           // ── AI Copilot Button ──
           InkWell(
@@ -459,7 +521,28 @@ class _DashboardScreenState extends State<DashboardScreen>
                       isSelected: cam.id == _selectedCameraId,
                       pulseAnimation: _pulseAnim,
                       onTap: () =>
-                          setState(() => _selectedCameraId = cam.id),
+                          setState(() {
+                            _selectedCameraId = cam.id;
+                            _detailTab = 0;
+                          }),
+                    ),
+                  ),
+                // Citizen report pins
+                for (final report in _incidents)
+                  Positioned(
+                    left: report.x * constraints.maxWidth - 19,
+                    top: report.y * constraints.maxHeight - 19,
+                    child: _ReportPin(
+                      report: report,
+                      isSelected:
+                          report.id == _selectedIncidentId && _detailTab == 1,
+                      pulseAnimation: _pulseAnim,
+                      onTap: () {
+                        setState(() {
+                          _selectedIncidentId = report.id;
+                          _detailTab = 1;
+                        });
+                      },
                     ),
                   ),
                 // Map legend
@@ -479,6 +562,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         _LegendDot(color: CS.riskMedium, label: 'Med'),
                         SizedBox(width: 12),
                         _LegendDot(color: CS.riskHigh, label: 'High'),
+                        SizedBox(width: 12),
+                        _LegendDot(color: Color(0xFFEF4444), label: 'Report'),
                       ],
                     ),
                   ),
@@ -495,43 +580,100 @@ class _DashboardScreenState extends State<DashboardScreen>
   //  DETAIL PANEL
   // ─────────────────────────────────────────────
   Widget _buildDetailPanel(CameraUpdate? selected) {
-    if (selected == null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Animated radar icon
-            AnimatedBuilder(
-              animation: _radarController,
-              builder: (context, child) => Transform.rotate(
-                angle: _radarController.value * 2 * math.pi,
-                child: child,
-              ),
-              child: Icon(Icons.radar_rounded,
-                  size: 56, color: CS.accent.withValues(alpha: 0.3)),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              widget.venue.cameras.isEmpty
-                  ? 'No cameras plotted'
-                  : 'Select a camera pin to view its feed',
-              style: const TextStyle(color: CS.textMuted, fontSize: 14),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final riskCol = _riskColor(selected.riskLevel);
+    final newReportsCount = _incidents.where((r) => r.status == 'new').length;
 
     return Container(
       color: CS.bgCard.withValues(alpha: 0.4),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Camera name + status ──
+      child: Column(
+        children: [
+          // ── Detail sidebar tab bar ──
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: CS.border)),
+              color: CS.bgCard,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _TabButton(
+                    icon: Icons.videocam_rounded,
+                    label: 'Camera Feed',
+                    isSelected: _detailTab == 0,
+                    onTap: () => setState(() => _detailTab = 0),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _TabButton(
+                    icon: Icons.campaign_rounded,
+                    label: 'Reports (${_incidents.length})',
+                    badgeCount: newReportsCount,
+                    isSelected: _detailTab == 1,
+                    badgeColor: CS.riskHigh,
+                    onTap: () => setState(() => _detailTab = 1),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Content view ──
+          Expanded(
+            child: _detailTab == 1
+                ? ReportsPanel(
+                    reports: _incidents,
+                    selectedReportId: _selectedIncidentId,
+                    onReportSelected: (report) {
+                      setState(() {
+                        _selectedIncidentId = report.id;
+                      });
+                    },
+                    onStatusChanged: (_) {
+                      setState(() {});
+                    },
+                  )
+                : (selected == null
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AnimatedBuilder(
+                              animation: _radarController,
+                              builder: (context, child) => Transform.rotate(
+                                angle: _radarController.value * 2 * math.pi,
+                                child: child,
+                              ),
+                              child: Icon(Icons.radar_rounded,
+                                  size: 56,
+                                  color: CS.accent.withValues(alpha: 0.3)),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              widget.venue.cameras.isEmpty
+                                  ? 'No cameras plotted'
+                                  : 'Select a camera pin to view its feed',
+                              style: const TextStyle(
+                                  color: CS.textMuted, fontSize: 14),
+                            ),
+                          ],
+                        ),
+                      )
+                    : _buildCameraFeedDetail(selected)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCameraFeedDetail(CameraUpdate selected) {
+    final riskCol = _riskColor(selected.riskLevel);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Camera name + status ──
             Row(
               children: [
                 Icon(Icons.videocam_rounded, color: riskCol, size: 20),
@@ -790,8 +932,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -1070,3 +1211,163 @@ class _InfoChip extends StatelessWidget {
     );
   }
 }
+
+/// An interactive citizen report pin on the map.
+class _ReportPin extends StatelessWidget {
+  final IncidentReport report;
+  final bool isSelected;
+  final Animation<double> pulseAnimation;
+  final VoidCallback onTap;
+
+  const _ReportPin({
+    required this.report,
+    required this.isSelected,
+    required this.pulseAnimation,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = report.categoryColor;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedBuilder(
+        animation: pulseAnimation,
+        builder: (context, child) {
+          final pulseScale =
+              report.status == 'new' ? 1.0 + pulseAnimation.value * 0.15 : 1.0;
+          return Transform.scale(
+            scale: isSelected ? 1.25 : pulseScale,
+            child: child,
+          );
+        },
+        child: Tooltip(
+          message: 'REPORT: ${report.categoryLabel}\n${report.description}',
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color.withValues(alpha: 0.25),
+              border: Border.all(
+                color: isSelected ? Colors.white : color,
+                width: isSelected ? 2.5 : 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.4),
+                  blurRadius: 14,
+                  spreadRadius: 2,
+                ),
+                if (isSelected)
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.6),
+                    blurRadius: 18,
+                    spreadRadius: 4,
+                  ),
+              ],
+            ),
+            child: Center(
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color,
+                ),
+                child: Icon(
+                  report.categoryIcon,
+                  size: 13,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tab selector button at the top of detail sidebar.
+class _TabButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isSelected;
+  final int badgeCount;
+  final Color? badgeColor;
+  final VoidCallback onTap;
+
+  const _TabButton({
+    required this.icon,
+    required this.label,
+    required this.isSelected,
+    this.badgeCount = 0,
+    this.badgeColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? CS.accent.withValues(alpha: 0.15)
+              : CS.bgSurface.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected
+                ? CS.accent
+                : CS.border.withValues(alpha: 0.5),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon,
+                size: 16,
+                color: isSelected ? CS.accent : CS.textSecondary),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isSelected ? CS.textPrimary : CS.textSecondary,
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+            if (badgeCount > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: badgeColor ?? CS.riskHigh,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$badgeCount',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
