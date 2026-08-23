@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 
@@ -6,11 +7,11 @@ class IncidentReport {
   final String id;
   final String category;
   final String description;
-  final double x; // normalized 0-1 position on venue map
+  final double x;
   final double y;
   final String? photoUrl;
   final DateTime createdAt;
-  String status; // 'new', 'investigating', 'resolved'
+  String status;
 
   IncidentReport({
     required this.id,
@@ -46,18 +47,17 @@ class IncidentReport {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'category': category,
-        'description': description,
-        'x': x,
-        'y': y,
-        'photo_url': photoUrl,
-        'created_at': createdAt.toIso8601String(),
-        'status': status,
-      };
+    'id': id,
+    'category': category,
+    'description': description,
+    'x': x,
+    'y': y,
+    'photo_url': photoUrl,
+    'created_at': createdAt.toIso8601String(),
+    'status': status,
+  };
 
-  String? get fullPhotoUrl =>
-      photoUrl != null ? '$kApiBaseUrl$photoUrl' : null;
+  String? get fullPhotoUrl => photoUrl != null ? '$kApiBaseUrl$photoUrl' : null;
 
   String get categoryLabel {
     switch (category.toLowerCase()) {
@@ -81,9 +81,10 @@ class IncidentReport {
       default:
         final words = category.replaceAll('_', ' ').split(' ');
         return words
-            .map((w) => w.isNotEmpty
-                ? '${w[0].toUpperCase()}${w.substring(1)}'
-                : '')
+            .map(
+              (w) =>
+                  w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '',
+            )
             .join(' ');
     }
   }
@@ -139,7 +140,7 @@ class IncidentReport {
         return CS.riskLow;
       case 'investigating':
       case 'in_progress':
-        return const Color(0xFF3B82F6); // Blue
+        return const Color(0xFF3B82F6);
       case 'new':
       default:
         return CS.riskHigh;

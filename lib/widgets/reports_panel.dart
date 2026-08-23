@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/incident_report.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -23,7 +24,7 @@ class ReportsPanel extends StatefulWidget {
 
 class _ReportsPanelState extends State<ReportsPanel> {
   final _api = ApiService();
-  String _filterStatus = 'all'; // 'all', 'new', 'investigating', 'resolved'
+  String _filterStatus = 'all';
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
@@ -51,8 +52,7 @@ class _ReportsPanelState extends State<ReportsPanel> {
 
   Future<void> _updateStatus(IncidentReport report, String newStatus) async {
     try {
-      final updated =
-          await _api.updateIncidentStatus(report.id, newStatus);
+      final updated = await _api.updateIncidentStatus(report.id, newStatus);
       if (updated != null && mounted) {
         setState(() {
           report.status = newStatus;
@@ -61,9 +61,9 @@ class _ReportsPanelState extends State<ReportsPanel> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update status: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to update status: $e')));
       }
     }
   }
@@ -99,8 +99,10 @@ class _ReportsPanelState extends State<ReportsPanel> {
                 errorBuilder: (ctx, error, stackTrace) => const SizedBox(
                   height: 200,
                   child: Center(
-                    child: Text('Failed to load image',
-                        style: TextStyle(color: CS.textMuted)),
+                    child: Text(
+                      'Failed to load image',
+                      style: TextStyle(color: CS.textMuted),
+                    ),
                   ),
                 ),
               ),
@@ -140,7 +142,6 @@ class _ReportsPanelState extends State<ReportsPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Header bar of panel ──
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
             child: Column(
@@ -154,10 +155,14 @@ class _ReportsPanelState extends State<ReportsPanel> {
                         color: CS.riskHigh.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                            color: CS.riskHigh.withValues(alpha: 0.3)),
+                          color: CS.riskHigh.withValues(alpha: 0.3),
+                        ),
                       ),
-                      child: const Icon(Icons.campaign_rounded,
-                          color: CS.riskHigh, size: 20),
+                      child: const Icon(
+                        Icons.campaign_rounded,
+                        color: CS.riskHigh,
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     const Expanded(
@@ -174,8 +179,7 @@ class _ReportsPanelState extends State<ReportsPanel> {
                           ),
                           Text(
                             'Live incident alerts submitted via mobile app',
-                            style: TextStyle(
-                                color: CS.textMuted, fontSize: 11),
+                            style: TextStyle(color: CS.textMuted, fontSize: 11),
                           ),
                         ],
                       ),
@@ -183,7 +187,9 @@ class _ReportsPanelState extends State<ReportsPanel> {
                     if (newCount > 0)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: CS.riskHigh,
                           borderRadius: BorderRadius.circular(12),
@@ -202,21 +208,28 @@ class _ReportsPanelState extends State<ReportsPanel> {
                 ),
                 const SizedBox(height: 14),
 
-                // ── Search field ──
                 TextField(
                   controller: _searchController,
                   onChanged: (val) => setState(() => _searchQuery = val),
                   style: const TextStyle(color: CS.textPrimary, fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'Search reports by category or description...',
-                    hintStyle:
-                        const TextStyle(color: CS.textMuted, fontSize: 13),
-                    prefixIcon: const Icon(Icons.search_rounded,
-                        color: CS.textMuted, size: 18),
+                    hintStyle: const TextStyle(
+                      color: CS.textMuted,
+                      fontSize: 13,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      color: CS.textMuted,
+                      size: 18,
+                    ),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear_rounded,
-                                color: CS.textMuted, size: 16),
+                            icon: const Icon(
+                              Icons.clear_rounded,
+                              color: CS.textMuted,
+                              size: 16,
+                            ),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _searchQuery = '');
@@ -226,7 +239,9 @@ class _ReportsPanelState extends State<ReportsPanel> {
                     filled: true,
                     fillColor: CS.bgSurface.withValues(alpha: 0.6),
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(color: CS.border),
@@ -243,7 +258,6 @@ class _ReportsPanelState extends State<ReportsPanel> {
                 ),
                 const SizedBox(height: 12),
 
-                // ── Filter tabs ──
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -275,8 +289,7 @@ class _ReportsPanelState extends State<ReportsPanel> {
                             'Resolved (${widget.reports.where((r) => r.status == 'resolved').length})',
                         isSelected: _filterStatus == 'resolved',
                         badgeColor: CS.riskLow,
-                        onTap: () =>
-                            setState(() => _filterStatus = 'resolved'),
+                        onTap: () => setState(() => _filterStatus = 'resolved'),
                       ),
                     ],
                   ),
@@ -286,7 +299,6 @@ class _ReportsPanelState extends State<ReportsPanel> {
           ),
           const Divider(height: 1),
 
-          // ── Reports list ──
           Expanded(
             child: filtered.isEmpty
                 ? Center(
@@ -304,7 +316,9 @@ class _ReportsPanelState extends State<ReportsPanel> {
                               ? 'No citizen reports submitted yet'
                               : 'No reports match filter',
                           style: const TextStyle(
-                              color: CS.textMuted, fontSize: 13),
+                            color: CS.textMuted,
+                            fontSize: 13,
+                          ),
                         ),
                       ],
                     ),
@@ -315,8 +329,7 @@ class _ReportsPanelState extends State<ReportsPanel> {
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final report = filtered[index];
-                      final isSelected =
-                          report.id == widget.selectedReportId;
+                      final isSelected = report.id == widget.selectedReportId;
                       return _ReportCard(
                         report: report,
                         isSelected: isSelected,
@@ -370,9 +383,7 @@ class _FilterTab extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected
-                ? (badgeColor ?? CS.accent)
-                : CS.textSecondary,
+            color: isSelected ? (badgeColor ?? CS.accent) : CS.textSecondary,
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
           ),
@@ -416,9 +427,7 @@ class _ReportCard extends StatelessWidget {
               : CS.bgSurface.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected
-                ? catColor
-                : CS.border.withValues(alpha: 0.6),
+            color: isSelected ? catColor : CS.border.withValues(alpha: 0.6),
             width: isSelected ? 1.5 : 1,
           ),
           boxShadow: isSelected
@@ -427,19 +436,20 @@ class _ReportCard extends StatelessWidget {
                     color: catColor.withValues(alpha: 0.15),
                     blurRadius: 10,
                     spreadRadius: 1,
-                  )
+                  ),
                 ]
               : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Category badge + status badge + time ──
             Row(
               children: [
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: catColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
@@ -462,7 +472,7 @@ class _ReportCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                // Status tag
+
                 PopupMenuButton<String>(
                   onSelected: onStatusChange,
                   tooltip: 'Change Status',
@@ -473,12 +483,15 @@ class _ReportCard extends StatelessWidget {
                   color: CS.bgCard,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 4),
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                          color: statusColor.withValues(alpha: 0.4)),
+                        color: statusColor.withValues(alpha: 0.4),
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -495,8 +508,11 @@ class _ReportCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Icon(Icons.arrow_drop_down_rounded,
-                            color: statusColor, size: 14),
+                        Icon(
+                          Icons.arrow_drop_down_rounded,
+                          color: statusColor,
+                          size: 14,
+                        ),
                       ],
                     ),
                   ),
@@ -507,9 +523,13 @@ class _ReportCard extends StatelessWidget {
                         children: [
                           Icon(Icons.circle, color: CS.riskHigh, size: 8),
                           SizedBox(width: 8),
-                          Text('Mark New',
-                              style: TextStyle(
-                                  color: CS.textPrimary, fontSize: 12)),
+                          Text(
+                            'Mark New',
+                            style: TextStyle(
+                              color: CS.textPrimary,
+                              fontSize: 12,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -517,12 +537,15 @@ class _ReportCard extends StatelessWidget {
                       value: 'investigating',
                       child: Row(
                         children: [
-                          Icon(Icons.circle,
-                              color: Color(0xFF3B82F6), size: 8),
+                          Icon(Icons.circle, color: Color(0xFF3B82F6), size: 8),
                           SizedBox(width: 8),
-                          Text('Mark Investigating',
-                              style: TextStyle(
-                                  color: CS.textPrimary, fontSize: 12)),
+                          Text(
+                            'Mark Investigating',
+                            style: TextStyle(
+                              color: CS.textPrimary,
+                              fontSize: 12,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -532,9 +555,13 @@ class _ReportCard extends StatelessWidget {
                         children: [
                           Icon(Icons.circle, color: CS.riskLow, size: 8),
                           SizedBox(width: 8),
-                          Text('Mark Resolved',
-                              style: TextStyle(
-                                  color: CS.textPrimary, fontSize: 12)),
+                          Text(
+                            'Mark Resolved',
+                            style: TextStyle(
+                              color: CS.textPrimary,
+                              fontSize: 12,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -544,7 +571,6 @@ class _ReportCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
 
-            // ── Description ──
             if (report.description.isNotEmpty)
               Text(
                 report.description,
@@ -565,7 +591,6 @@ class _ReportCard extends StatelessWidget {
               ),
             const SizedBox(height: 10),
 
-            // ── Optional photo attachment ──
             if (report.fullPhotoUrl != null) ...[
               InkWell(
                 onTap: () => onImageTap(report.fullPhotoUrl!),
@@ -587,9 +612,13 @@ class _ReportCard extends StatelessWidget {
                           errorBuilder: (ctx, error, stackTrace) => Container(
                             color: CS.bgSurface,
                             child: const Center(
-                              child: Text('Photo unavailable',
-                                  style: TextStyle(
-                                      color: CS.textMuted, fontSize: 11)),
+                              child: Text(
+                                'Photo unavailable',
+                                style: TextStyle(
+                                  color: CS.textMuted,
+                                  fontSize: 11,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -599,7 +628,9 @@ class _ReportCard extends StatelessWidget {
                         bottom: 8,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.7),
                             borderRadius: BorderRadius.circular(6),
@@ -607,12 +638,19 @@ class _ReportCard extends StatelessWidget {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.zoom_in_rounded,
-                                  color: Colors.white, size: 14),
+                              Icon(
+                                Icons.zoom_in_rounded,
+                                color: Colors.white,
+                                size: 14,
+                              ),
                               SizedBox(width: 4),
-                              Text('Tap to expand',
-                                  style: TextStyle(
-                                      color: Colors.white, fontSize: 10)),
+                              Text(
+                                'Tap to expand',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -624,29 +662,20 @@ class _ReportCard extends StatelessWidget {
               const SizedBox(height: 10),
             ],
 
-            // ── Footer: Coordinates & time ──
             Row(
               children: [
-                Icon(Icons.location_on_rounded,
-                    size: 13, color: CS.textMuted),
+                Icon(Icons.location_on_rounded, size: 13, color: CS.textMuted),
                 const SizedBox(width: 4),
                 Text(
                   'Map (${(report.x * 100).toStringAsFixed(0)}%, ${(report.y * 100).toStringAsFixed(0)}%)',
-                  style: const TextStyle(
-                    color: CS.textMuted,
-                    fontSize: 11,
-                  ),
+                  style: const TextStyle(color: CS.textMuted, fontSize: 11),
                 ),
                 const Spacer(),
-                Icon(Icons.access_time_rounded,
-                    size: 12, color: CS.textMuted),
+                Icon(Icons.access_time_rounded, size: 12, color: CS.textMuted),
                 const SizedBox(width: 4),
                 Text(
                   timeText,
-                  style: const TextStyle(
-                    color: CS.textMuted,
-                    fontSize: 11,
-                  ),
+                  style: const TextStyle(color: CS.textMuted, fontSize: 11),
                 ),
               ],
             ),

@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../services/dashboard_socket.dart';
 import '../theme/app_theme.dart';
 
-/// Rolling line chart of crowd count + risk score over the last N
-/// processed frames for a camera. Built with CustomPainter (no external
-/// charting package) and styled to match the dark ops-center theme.
 class TrendChart extends StatelessWidget {
   final List<TrendPoint> points;
   const TrendChart({super.key, required this.points});
@@ -21,8 +19,10 @@ class TrendChart extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: CS.border),
         ),
-        child: const Text('Collecting trend data…',
-            style: TextStyle(color: CS.textMuted, fontSize: 12)),
+        child: const Text(
+          'Collecting trend data…',
+          style: TextStyle(color: CS.textMuted, fontSize: 12),
+        ),
       );
     }
     return Container(
@@ -70,11 +70,16 @@ class _LegendDot extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: color,
-            boxShadow: [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 6)],
+            boxShadow: [
+              BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 6),
+            ],
           ),
         ),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(fontSize: 11, color: CS.textSecondary)),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, color: CS.textSecondary),
+        ),
       ],
     );
   }
@@ -86,7 +91,9 @@ class _TrendPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final maxCount = points.map((p) => p.count).fold<double>(0, (a, b) => b > a ? b : a);
+    final maxCount = points
+        .map((p) => p.count)
+        .fold<double>(0, (a, b) => b > a ? b : a);
     // Headroom above the tallest point so the count line never clips the top edge.
     final countScale = maxCount > 0 ? size.height / (maxCount * 1.2) : 1.0;
     final riskScale = size.height / 100.0; // risk score is always 0-100
@@ -105,8 +112,14 @@ class _TrendPainter extends CustomPainter {
 
     for (int i = 0; i < points.length; i++) {
       final x = dx * i;
-      final countY = (size.height - (points[i].count * countScale)).clamp(0.0, size.height);
-      final riskY = (size.height - (points[i].riskScore * riskScale)).clamp(0.0, size.height);
+      final countY = (size.height - (points[i].count * countScale)).clamp(
+        0.0,
+        size.height,
+      );
+      final riskY = (size.height - (points[i].riskScore * riskScale)).clamp(
+        0.0,
+        size.height,
+      );
       if (i == 0) {
         countPath.moveTo(x, countY);
         riskPath.moveTo(x, riskY);
@@ -116,7 +129,6 @@ class _TrendPainter extends CustomPainter {
       }
     }
 
-    // Soft glow under the risk line to match the rest of the UI's glow accents.
     final glowPaint = Paint()
       ..color = CS.riskHigh.withValues(alpha: 0.18)
       ..strokeWidth = 6
@@ -146,6 +158,7 @@ class _TrendPainter extends CustomPainter {
     if (points.isEmpty) return false;
     final oldLast = oldDelegate.points.last;
     final newLast = points.last;
-    return oldLast.count != newLast.count || oldLast.riskScore != newLast.riskScore;
+    return oldLast.count != newLast.count ||
+        oldLast.riskScore != newLast.riskScore;
   }
 }

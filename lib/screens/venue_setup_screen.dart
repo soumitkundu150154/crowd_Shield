@@ -1,12 +1,12 @@
 import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import 'camera_plot_screen.dart';
 
-/// Step 1 of setup: the venue manager names the venue and uploads a map
-/// image. Nothing past this screen is reachable until this succeeds.
 class VenueSetupScreen extends StatefulWidget {
   const VenueSetupScreen({super.key});
 
@@ -62,8 +62,9 @@ class _VenueSetupScreenState extends State<VenueSetupScreen>
     });
     try {
       final venue = await _api.uploadVenueMap(
-        venueName:
-            _nameController.text.trim().isEmpty ? 'Venue 1' : _nameController.text.trim(),
+        venueName: _nameController.text.trim().isEmpty
+            ? 'Venue 1'
+            : _nameController.text.trim(),
         mapImage: _mapFile!,
       );
       if (!mounted) return;
@@ -92,7 +93,6 @@ class _VenueSetupScreenState extends State<VenueSetupScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // ── Shield icon with glow ──
                   Center(
                     child: AnimatedBuilder(
                       animation: _glowAnim,
@@ -102,10 +102,15 @@ class _VenueSetupScreenState extends State<VenueSetupScreen>
                           shape: BoxShape.circle,
                           color: CS.accent.withValues(alpha: 0.08),
                           border: Border.all(
-                              color: CS.accent.withValues(alpha: 0.2 + _glowAnim.value * 0.2)),
+                            color: CS.accent.withValues(
+                              alpha: 0.2 + _glowAnim.value * 0.2,
+                            ),
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: CS.accent.withValues(alpha: _glowAnim.value * 0.2),
+                              color: CS.accent.withValues(
+                                alpha: _glowAnim.value * 0.2,
+                              ),
                               blurRadius: 30,
                               spreadRadius: 4,
                             ),
@@ -113,13 +118,15 @@ class _VenueSetupScreenState extends State<VenueSetupScreen>
                         ),
                         child: child,
                       ),
-                      child: const Icon(Icons.shield_rounded,
-                          size: 40, color: CS.accent),
+                      child: const Icon(
+                        Icons.shield_rounded,
+                        size: 40,
+                        color: CS.accent,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
 
-                  // ── Title ──
                   const Text(
                     'CrowdShield',
                     style: TextStyle(
@@ -145,23 +152,28 @@ class _VenueSetupScreenState extends State<VenueSetupScreen>
                   const Text(
                     'Upload a map of the venue before you can plot cameras and open the control room.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: CS.textSecondary, fontSize: 13, height: 1.5),
+                    style: TextStyle(
+                      color: CS.textSecondary,
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
                   ),
                   const SizedBox(height: 32),
 
-                  // ── Venue name field ──
                   TextField(
                     controller: _nameController,
                     style: const TextStyle(color: CS.textPrimary),
                     decoration: const InputDecoration(
                       labelText: 'Venue name',
-                      prefixIcon: Icon(Icons.business_rounded,
-                          color: CS.textMuted, size: 20),
+                      prefixIcon: Icon(
+                        Icons.business_rounded,
+                        color: CS.textMuted,
+                        size: 20,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 20),
 
-                  // ── Map picker button ──
                   OutlinedButton.icon(
                     onPressed: _pickMap,
                     icon: Icon(
@@ -185,11 +197,12 @@ class _VenueSetupScreenState extends State<VenueSetupScreen>
                             : CS.riskLow.withValues(alpha: 0.4),
                       ),
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 16),
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
                     ),
                   ),
 
-                  // ── Map preview ──
                   if (_mapFile != null) ...[
                     const SizedBox(height: 20),
                     Container(
@@ -198,32 +211,45 @@ class _VenueSetupScreenState extends State<VenueSetupScreen>
                         borderColor: CS.accent.withValues(alpha: 0.3),
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: Image.file(_mapFile!,
-                          height: 180, width: double.infinity, fit: BoxFit.cover),
+                      child: Image.file(
+                        _mapFile!,
+                        height: 180,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ],
 
-                  // ── Error ──
                   if (_error != null) ...[
                     const SizedBox(height: 16),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
                         color: CS.riskHigh.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(10),
-                        border:
-                            Border.all(color: CS.riskHigh.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: CS.riskHigh.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.error_outline_rounded,
-                              color: CS.riskHigh, size: 18),
+                          const Icon(
+                            Icons.error_outline_rounded,
+                            color: CS.riskHigh,
+                            size: 18,
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(_error!,
-                                style: const TextStyle(
-                                    color: CS.riskHigh, fontSize: 13)),
+                            child: Text(
+                              _error!,
+                              style: const TextStyle(
+                                color: CS.riskHigh,
+                                fontSize: 13,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -231,7 +257,6 @@ class _VenueSetupScreenState extends State<VenueSetupScreen>
                   ],
                   const SizedBox(height: 28),
 
-                  // ── Continue button ──
                   FilledButton(
                     onPressed: _uploading ? null : _continue,
                     style: FilledButton.styleFrom(
@@ -242,7 +267,9 @@ class _VenueSetupScreenState extends State<VenueSetupScreen>
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: CS.bg),
+                              strokeWidth: 2,
+                              color: CS.bg,
+                            ),
                           )
                         : const Row(
                             mainAxisAlignment: MainAxisAlignment.center,

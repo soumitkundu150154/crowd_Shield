@@ -1,6 +1,8 @@
 import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
 import '../models/venue_models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -38,7 +40,9 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
       duration: const Duration(milliseconds: 400),
     );
     _pinDropAnim = CurvedAnimation(
-        parent: _pinDropController, curve: Curves.elasticOut);
+      parent: _pinDropController,
+      curve: Curves.elasticOut,
+    );
   }
 
   @override
@@ -73,7 +77,9 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
   }
 
   Future<(String, File)?> _showAddCameraDialog() async {
-    final nameController = TextEditingController(text: 'Camera ${_cameras.length + 1}');
+    final nameController = TextEditingController(
+      text: 'Camera ${_cameras.length + 1}',
+    );
     File? video;
     return showDialog<(String, File)?>(
       context: context,
@@ -87,8 +93,11 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
                   color: CS.accent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.videocam_rounded,
-                    color: CS.accent, size: 18),
+                child: const Icon(
+                  Icons.videocam_rounded,
+                  color: CS.accent,
+                  size: 18,
+                ),
               ),
               const SizedBox(width: 12),
               const Text('Plot a camera here'),
@@ -103,8 +112,11 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
                 style: const TextStyle(color: CS.textPrimary),
                 decoration: const InputDecoration(
                   labelText: 'Camera name',
-                  prefixIcon: Icon(Icons.label_outline_rounded,
-                      color: CS.textMuted, size: 20),
+                  prefixIcon: Icon(
+                    Icons.label_outline_rounded,
+                    color: CS.textMuted,
+                    size: 20,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -137,29 +149,37 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
                         : CS.riskLow.withValues(alpha: 0.3),
                   ),
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 14),
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 12, vertical: 8),
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: CS.bgSurface.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.info_outline_rounded,
-                        size: 14, color: CS.textMuted),
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 14,
+                      color: CS.textMuted,
+                    ),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'No live cameras yet — this video loops to simulate a continuous feed for this camera position.',
                         style: TextStyle(
-                            fontSize: 11,
-                            color: CS.textMuted,
-                            height: 1.4),
+                          fontSize: 11,
+                          color: CS.textMuted,
+                          height: 1.4,
+                        ),
                       ),
                     ),
                   ],
@@ -176,7 +196,10 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
               icon: const Icon(Icons.add_rounded, size: 18),
               onPressed: (nameController.text.trim().isEmpty || video == null)
                   ? null
-                  : () => Navigator.pop(context, (nameController.text.trim(), video!)),
+                  : () => Navigator.pop(context, (
+                      nameController.text.trim(),
+                      video!,
+                    )),
               label: const Text('Add camera'),
             ),
           ],
@@ -204,7 +227,11 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
                 color: CS.riskHigh.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.warning_amber_rounded, color: CS.riskHigh, size: 18),
+              child: const Icon(
+                Icons.warning_amber_rounded,
+                color: CS.riskHigh,
+                size: 18,
+              ),
             ),
             const SizedBox(width: 12),
             const Text('Reset Venue'),
@@ -253,7 +280,6 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
     return Scaffold(
       body: Column(
         children: [
-          // ── Custom header ──
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
             decoration: BoxDecoration(
@@ -267,11 +293,13 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
                   decoration: BoxDecoration(
                     color: CS.accent.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
-                    border:
-                        Border.all(color: CS.accent.withValues(alpha: 0.3)),
+                    border: Border.all(color: CS.accent.withValues(alpha: 0.3)),
                   ),
-                  child: const Icon(Icons.map_rounded,
-                      color: CS.accent, size: 20),
+                  child: const Icon(
+                    Icons.map_rounded,
+                    color: CS.accent,
+                    size: 20,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Column(
@@ -286,41 +314,51 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const Text('PLOT CAMERAS',
-                        style: TextStyle(
-                            color: CS.textMuted,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 2)),
+                    const Text(
+                      'PLOT CAMERAS',
+                      style: TextStyle(
+                        color: CS.textMuted,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 2,
+                      ),
+                    ),
                   ],
                 ),
                 const Spacer(),
-                // Camera count badge
+
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 8),
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: CS.accent.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(10),
-                    border:
-                        Border.all(color: CS.accent.withValues(alpha: 0.2)),
+                    border: Border.all(color: CS.accent.withValues(alpha: 0.2)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.videocam_rounded,
-                          color: CS.accent, size: 16),
+                      const Icon(
+                        Icons.videocam_rounded,
+                        color: CS.accent,
+                        size: 16,
+                      ),
                       const SizedBox(width: 8),
-                      Text('${_cameras.length} camera(s)',
-                          style: const TextStyle(
-                              color: CS.accent,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600)),
+                      Text(
+                        '${_cameras.length} camera(s)',
+                        style: const TextStyle(
+                          color: CS.accent,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 12),
-                // Reset venue button
+
                 Tooltip(
                   message: 'Reset venue & start over',
                   child: InkWell(
@@ -331,43 +369,46 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
                       decoration: BoxDecoration(
                         color: CS.riskHigh.withValues(alpha: 0.06),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: CS.riskHigh.withValues(alpha: 0.2)),
+                        border: Border.all(
+                          color: CS.riskHigh.withValues(alpha: 0.2),
+                        ),
                       ),
-                      child: Icon(Icons.restart_alt_rounded,
-                          color: CS.riskHigh.withValues(alpha: 0.7), size: 20),
+                      child: Icon(
+                        Icons.restart_alt_rounded,
+                        color: CS.riskHigh.withValues(alpha: 0.7),
+                        size: 20,
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
-                // Open control room
+
                 FilledButton.icon(
                   icon: const Icon(Icons.dashboard_rounded, size: 18),
                   label: const Text('Open Control Room'),
                   onPressed: _cameras.isEmpty
                       ? null
                       : () => Navigator.of(context).pushReplacement(
-                            MaterialPageRoute(
-                              builder: (_) => DashboardScreen(
-                                venue: VenueConfig(
-                                  venueId: widget.venue.venueId,
-                                  venueName: widget.venue.venueName,
-                                  mapImageUrl: widget.venue.mapImageUrl,
-                                  cameras: _cameras,
-                                ),
+                          MaterialPageRoute(
+                            builder: (_) => DashboardScreen(
+                              venue: VenueConfig(
+                                venueId: widget.venue.venueId,
+                                venueName: widget.venue.venueName,
+                                mapImageUrl: widget.venue.mapImageUrl,
+                                cameras: _cameras,
                               ),
                             ),
                           ),
+                        ),
                 ),
               ],
             ),
           ),
           if (_saving) const LinearProgressIndicator(),
 
-          // ── Main content ──
           Expanded(
             child: Row(
               children: [
-                // ── Map panel ──
                 Expanded(
                   flex: 3,
                   child: Padding(
@@ -380,8 +421,7 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
                           return GestureDetector(
                             onTapDown: (details) => _handleTap(
                               details.localPosition,
-                              Size(constraints.maxWidth,
-                                  constraints.maxHeight),
+                              Size(constraints.maxWidth, constraints.maxHeight),
                             ),
                             child: Stack(
                               children: [
@@ -390,13 +430,14 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
                                   height: constraints.maxHeight,
                                   child: Image.network(
                                     _api.mapImageFullUrl(
-                                        widget.venue.mapImageUrl),
+                                      widget.venue.mapImageUrl,
+                                    ),
                                     fit: BoxFit.fill,
                                     color: Colors.black.withValues(alpha: 0.1),
                                     colorBlendMode: BlendMode.darken,
                                   ),
                                 ),
-                                // Camera pins
+
                                 for (final cam in _cameras)
                                   Positioned(
                                     left: cam.x * constraints.maxWidth - 18,
@@ -408,49 +449,58 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
                                       child: Tooltip(
                                         message: cam.name,
                                         child: GestureDetector(
-                                          onLongPress: () =>
-                                              _removeCamera(cam),
+                                          onLongPress: () => _removeCamera(cam),
                                           child: Container(
                                             width: 36,
                                             height: 36,
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
-                                              color: CS.accent.withValues(alpha: 0.15),
+                                              color: CS.accent.withValues(
+                                                alpha: 0.15,
+                                              ),
                                               border: Border.all(
-                                                  color: CS.accent, width: 1.5),
+                                                color: CS.accent,
+                                                width: 1.5,
+                                              ),
                                               boxShadow: [
                                                 BoxShadow(
-                                                  color: CS.accent.withValues(alpha: 0.3),
+                                                  color: CS.accent.withValues(
+                                                    alpha: 0.3,
+                                                  ),
                                                   blurRadius: 12,
                                                   spreadRadius: 2,
                                                 ),
                                               ],
                                             ),
                                             child: const Icon(
-                                                Icons.videocam_rounded,
-                                                color: CS.accent,
-                                                size: 18),
+                                              Icons.videocam_rounded,
+                                              color: CS.accent,
+                                              size: 18,
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                // Instruction overlay
+
                                 if (_cameras.isEmpty)
                                   const Positioned.fill(
                                     child: Center(
                                       child: Column(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.touch_app_rounded,
-                                              size: 48,
-                                              color: CS.textMuted),
+                                          Icon(
+                                            Icons.touch_app_rounded,
+                                            size: 48,
+                                            color: CS.textMuted,
+                                          ),
                                           SizedBox(height: 12),
                                           Text(
                                             'Tap anywhere on the map to plot a camera',
                                             style: TextStyle(
-                                                color: CS.textMuted,
-                                                fontSize: 14),
+                                              color: CS.textMuted,
+                                              fontSize: 14,
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -464,121 +514,152 @@ class _CameraPlotScreenState extends State<CameraPlotScreen>
                     ),
                   ),
                 ),
-                // ── Sidebar ──
+
                 Container(width: 1, color: CS.border),
                 SizedBox(
                   width: 320,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Instructions
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
                           color: CS.bgSurface.withValues(alpha: 0.3),
                           border: const Border(
-                              bottom: BorderSide(color: CS.border)),
+                            bottom: BorderSide(color: CS.border),
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Row(
                               children: [
-                                Icon(Icons.info_outline_rounded,
-                                    color: CS.accent, size: 16),
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  color: CS.accent,
+                                  size: 16,
+                                ),
                                 SizedBox(width: 8),
-                                Text('Instructions',
-                                    style: TextStyle(
-                                        color: CS.accent,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700)),
+                                Text(
+                                  'Instructions',
+                                  style: TextStyle(
+                                    color: CS.accent,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ],
                             ),
                             const SizedBox(height: 8),
                             RichText(
                               text: const TextSpan(
                                 style: TextStyle(
-                                    color: CS.textSecondary,
-                                    fontSize: 12,
-                                    height: 1.5),
+                                  color: CS.textSecondary,
+                                  fontSize: 12,
+                                  height: 1.5,
+                                ),
                                 children: [
                                   TextSpan(text: '• Tap the map to '),
                                   TextSpan(
-                                      text: 'plot a camera\n',
-                                      style: TextStyle(
-                                          color: CS.accent,
-                                          fontWeight: FontWeight.w600)),
+                                    text: 'plot a camera\n',
+                                    style: TextStyle(
+                                      color: CS.accent,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                   TextSpan(text: '• Long-press a pin to '),
                                   TextSpan(
-                                      text: 'remove it',
-                                      style: TextStyle(
-                                          color: CS.riskHigh,
-                                          fontWeight: FontWeight.w600)),
+                                    text: 'remove it',
+                                    style: TextStyle(
+                                      color: CS.riskHigh,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                      // Camera list
+
                       Expanded(
                         child: _cameras.isEmpty
                             ? const Center(
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.videocam_off_rounded,
-                                        size: 36, color: CS.textMuted),
+                                    Icon(
+                                      Icons.videocam_off_rounded,
+                                      size: 36,
+                                      color: CS.textMuted,
+                                    ),
                                     SizedBox(height: 10),
-                                    Text('No cameras yet',
-                                        style: TextStyle(
-                                            color: CS.textMuted,
-                                            fontSize: 13)),
+                                    Text(
+                                      'No cameras yet',
+                                      style: TextStyle(
+                                        color: CS.textMuted,
+                                        fontSize: 13,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               )
                             : ListView.separated(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 8),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
                                 itemCount: _cameras.length,
-                                separatorBuilder: (_, _) =>
-                                    const Divider(height: 1, indent: 16, endIndent: 16),
+                                separatorBuilder: (_, _) => const Divider(
+                                  height: 1,
+                                  indent: 16,
+                                  endIndent: 16,
+                                ),
                                 itemBuilder: (context, i) {
                                   final cam = _cameras[i];
                                   return ListTile(
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(
-                                            horizontal: 20, vertical: 4),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 4,
+                                    ),
                                     leading: Container(
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
-                                        color: CS.accent.withValues(alpha: 0.08),
-                                        borderRadius:
-                                            BorderRadius.circular(8),
+                                        color: CS.accent.withValues(
+                                          alpha: 0.08,
+                                        ),
+                                        borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: const Icon(
-                                          Icons.videocam_rounded,
-                                          color: CS.accent,
-                                          size: 18),
+                                        Icons.videocam_rounded,
+                                        color: CS.accent,
+                                        size: 18,
+                                      ),
                                     ),
-                                    title: Text(cam.name,
-                                        style: const TextStyle(
-                                            color: CS.textPrimary,
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14)),
+                                    title: Text(
+                                      cam.name,
+                                      style: const TextStyle(
+                                        color: CS.textPrimary,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 14,
+                                      ),
+                                    ),
                                     subtitle: Text(
-                                        '(${cam.x.toStringAsFixed(2)}, ${cam.y.toStringAsFixed(2)})',
-                                        style: const TextStyle(
-                                            color: CS.textMuted,
-                                            fontSize: 12)),
+                                      '(${cam.x.toStringAsFixed(2)}, ${cam.y.toStringAsFixed(2)})',
+                                      style: const TextStyle(
+                                        color: CS.textMuted,
+                                        fontSize: 12,
+                                      ),
+                                    ),
                                     trailing: IconButton(
-                                      icon: Icon(Icons.delete_outline_rounded,
-                                          color:
-                                              CS.riskHigh.withValues(alpha: 0.6),
-                                          size: 20),
-                                      onPressed: () =>
-                                          _removeCamera(cam),
+                                      icon: Icon(
+                                        Icons.delete_outline_rounded,
+                                        color: CS.riskHigh.withValues(
+                                          alpha: 0.6,
+                                        ),
+                                        size: 20,
+                                      ),
+                                      onPressed: () => _removeCamera(cam),
                                     ),
                                   );
                                 },

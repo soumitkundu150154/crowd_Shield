@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '../models/incident_report.dart';
 import '../models/venue_models.dart';
 import '../services/api_service.dart';
@@ -12,9 +14,6 @@ import '../widgets/trend_chart.dart';
 import 'camera_plot_screen.dart';
 import 'venue_setup_screen.dart';
 
-/// The venue manager only reaches this screen after uploading a map and
-/// plotting at least one camera. Shows the venue map with live risk-colored
-/// camera pins, plus a detail panel for whichever camera is selected.
 class DashboardScreen extends StatefulWidget {
   final VenueConfig venue;
   const DashboardScreen({super.key, required this.venue});
@@ -30,7 +29,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   final Map<String, CameraUpdate> _latest = {};
   String? _selectedCameraId;
   String? _selectedIncidentId;
-  int _detailTab = 0; // 0: Camera Feed, 1: Citizen Reports
+  int _detailTab = 0;
   List<IncidentReport> _incidents = [];
   bool _showCopilot = false;
 
@@ -42,21 +41,19 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   late final AnimationController _radarController;
 
-  // ── Throttle: buffer incoming WS updates, flush to UI at ~3fps ──
   final Map<String, CameraUpdate> _buffer = {};
   Timer? _uiTimer;
-  static const _uiInterval = Duration(milliseconds: 333); // ~3fps
+  static const _uiInterval = Duration(milliseconds: 333);
 
   @override
   void initState() {
     super.initState();
     _socket.connect();
-    // Buffer updates silently — no setState per message.
+
     _socket.updates.listen((update) {
       _buffer[update.cameraId] = update;
     });
 
-    // Listen to citizen incident reports
     _incidentSub = _socket.incidentReports.listen((report) {
       if (mounted) {
         setState(() {
@@ -66,7 +63,6 @@ class _DashboardScreenState extends State<DashboardScreen>
       }
     });
 
-    // Listen to incident status updates
     _incidentStatusSub = _socket.incidentStatusUpdates.listen((data) {
       final id = data['id'];
       final status = data['status'];
@@ -80,10 +76,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       }
     });
 
-    // Load initial incidents from backend
     _loadIncidents();
 
-    // Periodically flush the buffer into _latest and trigger a single rebuild.
     _uiTimer = Timer.periodic(_uiInterval, (_) {
       if (_buffer.isNotEmpty) {
         setState(() {
@@ -94,7 +88,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     });
     _api.startAllCameras();
 
-    // Pulsing animation for live badges & camera pins
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1800),
@@ -103,7 +96,6 @@ class _DashboardScreenState extends State<DashboardScreen>
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
-    // Radar sweep for empty state
     _radarController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
@@ -130,11 +122,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     super.dispose();
   }
 
-
   Color _riskColor(String? level) => CS.riskColor(level);
 
-  /// Shows a confirmation dialog, then resets the venue (deletes all cameras
-  /// and the venue map) and navigates back to the setup screen.
   Future<void> _resetVenue() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -147,7 +136,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                 color: CS.riskHigh.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.warning_amber_rounded, color: CS.riskHigh, size: 18),
+              child: const Icon(
+                Icons.warning_amber_rounded,
+                color: CS.riskHigh,
+                size: 18,
+              ),
             ),
             const SizedBox(width: 12),
             const Text('Reset Venue'),
@@ -191,21 +184,20 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  /// Navigates back to camera plot screen to add/remove cameras.
   void _editCameras() {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => CameraPlotScreen(venue: widget.venue),
-      ),
+      MaterialPageRoute(builder: (_) => CameraPlotScreen(venue: widget.venue)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final selected =
-        _selectedCameraId != null ? _latest[_selectedCameraId] : null;
-    final overallHigh =
-        _latest.values.where((u) => u.riskLevel == 'HIGH').length;
+    final selected = _selectedCameraId != null
+        ? _latest[_selectedCameraId]
+        : null;
+    final overallHigh = _latest.values
+        .where((u) => u.riskLevel == 'HIGH')
+        .length;
     final totalCount = _latest.values.fold<double>(
       0,
       (sum, u) => sum + u.count,
@@ -216,25 +208,23 @@ class _DashboardScreenState extends State<DashboardScreen>
         children: [
           Column(
             children: [
-              // ── Custom header bar ──
               _buildHeader(overallHigh, totalCount),
               const Divider(height: 1),
-              // ── Main content ──
+
               Expanded(
                 child: Row(
                   children: [
-                    // ── Map panel ──
                     Expanded(flex: 3, child: _buildMapPanel()),
-                    // ── Vertical divider ──
+
                     Container(width: 1, color: CS.border),
-                    // ── Detail sidebar ──
+
                     SizedBox(width: 400, child: _buildDetailPanel(selected)),
                   ],
                 ),
               ),
             ],
           ),
-          // ── Floating AI Copilot Panel ──
+
           if (_showCopilot)
             Positioned(
               top: 75,
@@ -249,9 +239,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  // ─────────────────────────────────────────────
-  //  HEADER
-  // ─────────────────────────────────────────────
   Widget _buildHeader(int highRiskCount, double totalCount) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
@@ -261,7 +248,6 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
       child: Row(
         children: [
-          // Shield icon
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
@@ -272,7 +258,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             child: const Icon(Icons.shield_rounded, color: CS.accent, size: 22),
           ),
           const SizedBox(width: 14),
-          // Venue name
+
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -289,40 +275,47 @@ class _DashboardScreenState extends State<DashboardScreen>
               const SizedBox(height: 2),
               Row(
                 children: [
-                  const Text('CONTROL ROOM',
-                      style: TextStyle(
-                          color: CS.textMuted,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 2)),
+                  const Text(
+                    'CONTROL ROOM',
+                    style: TextStyle(
+                      color: CS.textMuted,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 2,
+                    ),
+                  ),
                   const SizedBox(width: 10),
-                  // LIVE badge
+
                   AnimatedBuilder(
                     animation: _pulseAnim,
-                    builder: (context, child) => Opacity(
-                      opacity: _pulseAnim.value,
-                      child: child,
-                    ),
+                    builder: (context, child) =>
+                        Opacity(opacity: _pulseAnim.value, child: child),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: CS.riskHigh.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(6),
-                        border:
-                            Border.all(color: CS.riskHigh.withValues(alpha: 0.4)),
+                        border: Border.all(
+                          color: CS.riskHigh.withValues(alpha: 0.4),
+                        ),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.circle, color: CS.riskHigh, size: 6),
                           SizedBox(width: 4),
-                          Text('LIVE',
-                              style: TextStyle(
-                                  color: CS.riskHigh,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.5)),
+                          Text(
+                            'LIVE',
+                            style: TextStyle(
+                              color: CS.riskHigh,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -332,7 +325,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             ],
           ),
           const Spacer(),
-          // ── Stat cards ──
+
           _StatCard(
             icon: Icons.videocam_rounded,
             label: 'CAMERAS',
@@ -369,7 +362,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
           ),
           const SizedBox(width: 14),
-          // ── AI Copilot Button ──
+
           InkWell(
             onTap: () => setState(() => _showCopilot = !_showCopilot),
             borderRadius: BorderRadius.circular(10),
@@ -378,12 +371,20 @@ class _DashboardScreenState extends State<DashboardScreen>
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: _showCopilot
-                      ? [CS.accent.withValues(alpha: 0.28), CS.accent.withValues(alpha: 0.12)]
-                      : [CS.bgSurface.withValues(alpha: 0.8), CS.bgSurface.withValues(alpha: 0.4)],
+                      ? [
+                          CS.accent.withValues(alpha: 0.28),
+                          CS.accent.withValues(alpha: 0.12),
+                        ]
+                      : [
+                          CS.bgSurface.withValues(alpha: 0.8),
+                          CS.bgSurface.withValues(alpha: 0.4),
+                        ],
                 ),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: _showCopilot ? CS.accent : CS.accent.withValues(alpha: 0.35),
+                  color: _showCopilot
+                      ? CS.accent
+                      : CS.accent.withValues(alpha: 0.35),
                 ),
                 boxShadow: _showCopilot
                     ? [
@@ -391,7 +392,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           color: CS.accent.withValues(alpha: 0.25),
                           blurRadius: 12,
                           spreadRadius: 1,
-                        )
+                        ),
                       ]
                     : null,
               ),
@@ -400,7 +401,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                 children: [
                   Icon(
                     Icons.auto_awesome_rounded,
-                    color: _showCopilot ? CS.accent : CS.accent.withValues(alpha: 0.85),
+                    color: _showCopilot
+                        ? CS.accent
+                        : CS.accent.withValues(alpha: 0.85),
                     size: 16,
                   ),
                   const SizedBox(width: 8),
@@ -418,7 +421,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
           ),
           const SizedBox(width: 12),
-          // ── Settings menu ──
+
           PopupMenuButton<String>(
             icon: Container(
               padding: const EdgeInsets.all(8),
@@ -427,7 +430,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: CS.border),
               ),
-              child: const Icon(Icons.settings_rounded, color: CS.textSecondary, size: 20),
+              child: const Icon(
+                Icons.settings_rounded,
+                color: CS.textSecondary,
+                size: 20,
+              ),
             ),
             color: CS.bgCard,
             shape: RoundedRectangleBorder(
@@ -447,9 +454,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                 value: 'edit_cameras',
                 child: Row(
                   children: [
-                    Icon(Icons.videocam_rounded, color: CS.accent.withValues(alpha: 0.7), size: 18),
+                    Icon(
+                      Icons.videocam_rounded,
+                      color: CS.accent.withValues(alpha: 0.7),
+                      size: 18,
+                    ),
                     const SizedBox(width: 10),
-                    const Text('Edit Cameras', style: TextStyle(color: CS.textPrimary, fontSize: 13)),
+                    const Text(
+                      'Edit Cameras',
+                      style: TextStyle(color: CS.textPrimary, fontSize: 13),
+                    ),
                   ],
                 ),
               ),
@@ -458,9 +472,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                 value: 'reset',
                 child: Row(
                   children: [
-                    Icon(Icons.delete_forever_rounded, color: CS.riskHigh.withValues(alpha: 0.7), size: 18),
+                    Icon(
+                      Icons.delete_forever_rounded,
+                      color: CS.riskHigh.withValues(alpha: 0.7),
+                      size: 18,
+                    ),
                     const SizedBox(width: 10),
-                    const Text('Reset Venue', style: TextStyle(color: CS.riskHigh, fontSize: 13)),
+                    const Text(
+                      'Reset Venue',
+                      style: TextStyle(color: CS.riskHigh, fontSize: 13),
+                    ),
                   ],
                 ),
               ),
@@ -471,9 +492,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  // ─────────────────────────────────────────────
-  //  MAP PANEL
-  // ─────────────────────────────────────────────
   Widget _buildMapPanel() {
     return Padding(
       padding: const EdgeInsets.all(20),
@@ -484,7 +502,6 @@ class _DashboardScreenState extends State<DashboardScreen>
           builder: (context, constraints) {
             return Stack(
               children: [
-                // Map image
                 SizedBox(
                   width: constraints.maxWidth,
                   height: constraints.maxHeight,
@@ -495,7 +512,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     colorBlendMode: BlendMode.darken,
                   ),
                 ),
-                // Dark overlay gradient at edges
+
                 Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
@@ -510,7 +527,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ),
                   ),
                 ),
-                // Camera pins
+
                 for (final cam in widget.venue.cameras)
                   Positioned(
                     left: cam.x * constraints.maxWidth - 22,
@@ -520,14 +537,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                       update: _latest[cam.id],
                       isSelected: cam.id == _selectedCameraId,
                       pulseAnimation: _pulseAnim,
-                      onTap: () =>
-                          setState(() {
-                            _selectedCameraId = cam.id;
-                            _detailTab = 0;
-                          }),
+                      onTap: () => setState(() {
+                        _selectedCameraId = cam.id;
+                        _detailTab = 0;
+                      }),
                     ),
                   ),
-                // Citizen report pins
+
                 for (final report in _incidents)
                   Positioned(
                     left: report.x * constraints.maxWidth - 19,
@@ -545,15 +561,19 @@ class _DashboardScreenState extends State<DashboardScreen>
                       },
                     ),
                   ),
-                // Map legend
+
                 Positioned(
                   left: 16,
                   bottom: 16,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    decoration: glassCard(borderRadius: 10,
-                        color: CS.bg.withValues(alpha: 0.8)),
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: glassCard(
+                      borderRadius: 10,
+                      color: CS.bg.withValues(alpha: 0.8),
+                    ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -576,9 +596,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  // ─────────────────────────────────────────────
-  //  DETAIL PANEL
-  // ─────────────────────────────────────────────
   Widget _buildDetailPanel(CameraUpdate? selected) {
     final newReportsCount = _incidents.where((r) => r.status == 'new').length;
 
@@ -586,7 +603,6 @@ class _DashboardScreenState extends State<DashboardScreen>
       color: CS.bgCard.withValues(alpha: 0.4),
       child: Column(
         children: [
-          // ── Detail sidebar tab bar ──
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: const BoxDecoration(
@@ -618,7 +634,6 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
           ),
 
-          // ── Content view ──
           Expanded(
             child: _detailTab == 1
                 ? ReportsPanel(
@@ -634,32 +649,36 @@ class _DashboardScreenState extends State<DashboardScreen>
                     },
                   )
                 : (selected == null
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AnimatedBuilder(
-                              animation: _radarController,
-                              builder: (context, child) => Transform.rotate(
-                                angle: _radarController.value * 2 * math.pi,
-                                child: child,
-                              ),
-                              child: Icon(Icons.radar_rounded,
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AnimatedBuilder(
+                                animation: _radarController,
+                                builder: (context, child) => Transform.rotate(
+                                  angle: _radarController.value * 2 * math.pi,
+                                  child: child,
+                                ),
+                                child: Icon(
+                                  Icons.radar_rounded,
                                   size: 56,
-                                  color: CS.accent.withValues(alpha: 0.3)),
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              widget.venue.cameras.isEmpty
-                                  ? 'No cameras plotted'
-                                  : 'Select a camera pin to view its feed',
-                              style: const TextStyle(
-                                  color: CS.textMuted, fontSize: 14),
-                            ),
-                          ],
-                        ),
-                      )
-                    : _buildCameraFeedDetail(selected)),
+                                  color: CS.accent.withValues(alpha: 0.3),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                widget.venue.cameras.isEmpty
+                                    ? 'No cameras plotted'
+                                    : 'Select a camera pin to view its feed',
+                                style: const TextStyle(
+                                  color: CS.textMuted,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : _buildCameraFeedDetail(selected)),
           ),
         ],
       ),
@@ -673,274 +692,301 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Camera name + status ──
-            Row(
-              children: [
-                Icon(Icons.videocam_rounded, color: riskCol, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    selected.cameraName,
-                    style: const TextStyle(
-                        color: CS.textPrimary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700),
+          Row(
+            children: [
+              Icon(Icons.videocam_rounded, color: riskCol, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  selected.cameraName,
+                  style: const TextStyle(
+                    color: CS.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
                   ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: riskCol.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: riskCol.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(CS.riskIcon(selected.riskLevel),
-                          color: riskCol, size: 14),
-                      const SizedBox(width: 5),
-                      Text(
-                        selected.riskLevel,
-                        style: TextStyle(
-                            color: riskCol,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // ── Feed image ──
-            Container(
-              decoration: glowBorder(color: riskCol, radius: 14),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Stack(
-                  children: [
-                    Image.memory(
-                      selected.imageBytes,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                    ),
-                    // LIVE overlay badge
-                    Positioned(
-                      top: 10,
-                      right: 10,
-                      child: AnimatedBuilder(
-                        animation: _pulseAnim,
-                        builder: (context, child) => Opacity(
-                          opacity: 0.5 + _pulseAnim.value * 0.5,
-                          child: child,
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.6),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                                color: CS.riskHigh.withValues(alpha: 0.5)),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.circle, color: CS.riskHigh, size: 6),
-                              SizedBox(width: 4),
-                              Text('LIVE',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1)),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-
-            // ── Stats row ──
-            Row(
-              children: [
-                Expanded(
-                  child: _DetailStat(
-                    label: 'CROWD COUNT',
-                    value: selected.count.toStringAsFixed(1),
-                    icon: Icons.groups_rounded,
-                    color: CS.accent,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _DetailStat(
-                    label: 'RISK SCORE',
-                    value: selected.riskScore.toString(),
-                    icon: CS.riskIcon(selected.riskLevel),
-                    color: riskCol,
-                  ),
-                ),
-              ],
-            ),
-
-            // ── Trend ──
-            const SizedBox(height: 20),
-            _SectionHeader(
-                icon: Icons.show_chart_rounded,
-                label: 'Trend (recent frames)',
-                color: CS.accent),
-            const SizedBox(height: 8),
-            TrendChart(points: selected.trend),
-
-            // ── Bottlenecks ──
-            if (selected.bottlenecks.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              _SectionHeader(
-                  icon: Icons.warning_amber_rounded,
-                  label: 'Bottlenecks',
-                  color: CS.riskMedium),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: selected.bottlenecks
-                    .map((b) => _InfoChip(
-                          icon: Icons.grid_view_rounded,
-                          text:
-                              'Cell (${b['row']}, ${b['col']})  ×${b['count']}',
-                          color: CS.riskMedium,
-                        ))
-                    .toList(),
-              ),
-            ],
-
-            // ── Reverse flow ──
-            if (selected.reverseFlowCells.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              _SectionHeader(
-                  icon: Icons.swap_horiz_rounded,
-                  label: 'Reverse Flow',
-                  color: CS.riskHigh),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: selected.reverseFlowCells
-                    .map((c) => _InfoChip(
-                          icon: Icons.swap_horiz_rounded,
-                          text: 'Cell (${c['row']}, ${c['col']})',
-                          color: CS.riskHigh,
-                        ))
-                    .toList(),
-              ),
-            ],
-
-            // ── Generated announcement ──
-            if (selected.announcement != null) ...[
-              const SizedBox(height: 20),
-              _SectionHeader(
-                  icon: Icons.campaign_rounded,
-                  label: 'Generated Announcement',
-                  color: CS.accent),
-              const SizedBox(height: 8),
               Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: CS.accent.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: CS.accent.withValues(alpha: 0.2)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                decoration: BoxDecoration(
+                  color: riskCol.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: riskCol.withValues(alpha: 0.4)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      selected.announcement!.summary,
-                      style: const TextStyle(
-                          color: CS.textMuted,
-                          fontSize: 12,
-                          fontStyle: FontStyle.italic,
-                          height: 1.4),
+                    Icon(
+                      CS.riskIcon(selected.riskLevel),
+                      color: riskCol,
+                      size: 14,
                     ),
-                    const SizedBox(height: 10),
-                    for (final entry in selected.announcement!.byLanguage.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: RichText(
-                          text: TextSpan(
-                            style: const TextStyle(
-                                color: CS.textSecondary, fontSize: 13, height: 1.4),
-                            children: [
-                              TextSpan(
-                                text: '${entry.key}: ',
-                                style: const TextStyle(
-                                    color: CS.textPrimary, fontWeight: FontWeight.w700),
-                              ),
-                              TextSpan(text: entry.value),
-                            ],
-                          ),
-                        ),
+                    const SizedBox(width: 5),
+                    Text(
+                      selected.riskLevel,
+                      style: TextStyle(
+                        color: riskCol,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1,
                       ),
+                    ),
                   ],
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 16),
 
-            // ── Recommendations ──
-            const SizedBox(height: 20),
-            _SectionHeader(
-                icon: Icons.lightbulb_outline_rounded,
-                label: 'Recommended Actions',
-                color: CS.accent),
-            const SizedBox(height: 8),
-            for (final action in selected.recommendations)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: CS.bgSurface.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border(
-                      left: BorderSide(color: CS.accent.withValues(alpha: 0.6), width: 3),
+          Container(
+            decoration: glowBorder(color: riskCol, radius: 14),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Stack(
+                children: [
+                  Image.memory(
+                    selected.imageBytes,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                  ),
+
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: AnimatedBuilder(
+                      animation: _pulseAnim,
+                      builder: (context, child) => Opacity(
+                        opacity: 0.5 + _pulseAnim.value * 0.5,
+                        child: child,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: CS.riskHigh.withValues(alpha: 0.5),
+                          ),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.circle, color: CS.riskHigh, size: 6),
+                            SizedBox(width: 4),
+                            Text(
+                              'LIVE',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.arrow_forward_ios_rounded,
-                          size: 12, color: CS.accent.withValues(alpha: 0.7)),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(action.toString(),
-                            style: const TextStyle(
-                                color: CS.textSecondary, fontSize: 13, height: 1.4)),
-                      ),
-                    ],
-                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          Row(
+            children: [
+              Expanded(
+                child: _DetailStat(
+                  label: 'CROWD COUNT',
+                  value: selected.count.toStringAsFixed(1),
+                  icon: Icons.groups_rounded,
+                  color: CS.accent,
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _DetailStat(
+                  label: 'RISK SCORE',
+                  value: selected.riskScore.toString(),
+                  icon: CS.riskIcon(selected.riskLevel),
+                  color: riskCol,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+          _SectionHeader(
+            icon: Icons.show_chart_rounded,
+            label: 'Trend (recent frames)',
+            color: CS.accent,
+          ),
+          const SizedBox(height: 8),
+          TrendChart(points: selected.trend),
+
+          if (selected.bottlenecks.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            _SectionHeader(
+              icon: Icons.warning_amber_rounded,
+              label: 'Bottlenecks',
+              color: CS.riskMedium,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: selected.bottlenecks
+                  .map(
+                    (b) => _InfoChip(
+                      icon: Icons.grid_view_rounded,
+                      text: 'Cell (${b['row']}, ${b['col']})  ×${b['count']}',
+                      color: CS.riskMedium,
+                    ),
+                  )
+                  .toList(),
+            ),
           ],
-        ),
-      );
+
+          if (selected.reverseFlowCells.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            _SectionHeader(
+              icon: Icons.swap_horiz_rounded,
+              label: 'Reverse Flow',
+              color: CS.riskHigh,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: selected.reverseFlowCells
+                  .map(
+                    (c) => _InfoChip(
+                      icon: Icons.swap_horiz_rounded,
+                      text: 'Cell (${c['row']}, ${c['col']})',
+                      color: CS.riskHigh,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+
+          if (selected.announcement != null) ...[
+            const SizedBox(height: 20),
+            _SectionHeader(
+              icon: Icons.campaign_rounded,
+              label: 'Generated Announcement',
+              color: CS.accent,
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: CS.accent.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: CS.accent.withValues(alpha: 0.2)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    selected.announcement!.summary,
+                    style: const TextStyle(
+                      color: CS.textMuted,
+                      fontSize: 12,
+                      fontStyle: FontStyle.italic,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  for (final entry in selected.announcement!.byLanguage.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: RichText(
+                        text: TextSpan(
+                          style: const TextStyle(
+                            color: CS.textSecondary,
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: '${entry.key}: ',
+                              style: const TextStyle(
+                                color: CS.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            TextSpan(text: entry.value),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 20),
+          _SectionHeader(
+            icon: Icons.lightbulb_outline_rounded,
+            label: 'Recommended Actions',
+            color: CS.accent,
+          ),
+          const SizedBox(height: 8),
+          for (final action in selected.recommendations)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: CS.bgSurface.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border(
+                    left: BorderSide(
+                      color: CS.accent.withValues(alpha: 0.6),
+                      width: 3,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 12,
+                      color: CS.accent.withValues(alpha: 0.7),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        action.toString(),
+                        style: const TextStyle(
+                          color: CS.textSecondary,
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
-// ═══════════════════════════════════════════════════════
-//  EXTRACTED WIDGETS (pure UI, no logic)
-// ═══════════════════════════════════════════════════════
-
-/// A single stat card shown in the header bar.
 class _StatCard extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -977,17 +1023,23 @@ class _StatCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(label,
-                  style: TextStyle(
-                      color: color.withValues(alpha: 0.7),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5)),
-              Text(value,
-                  style: TextStyle(
-                      color: color,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800)),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color.withValues(alpha: 0.7),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.5,
+                ),
+              ),
+              Text(
+                value,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ],
           ),
         ],
@@ -996,7 +1048,6 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-/// An interactive camera pin on the map with pulsing risk-color ring.
 class _CameraPin extends StatelessWidget {
   final CameraConfig camera;
   final CameraUpdate? update;
@@ -1022,8 +1073,9 @@ class _CameraPin extends StatelessWidget {
       child: AnimatedBuilder(
         animation: pulseAnimation,
         builder: (context, child) {
-          final pulseScale =
-              update?.riskLevel == 'HIGH' ? 1.0 + pulseAnimation.value * 0.15 : 1.0;
+          final pulseScale = update?.riskLevel == 'HIGH'
+              ? 1.0 + pulseAnimation.value * 0.15
+              : 1.0;
           return Transform.scale(
             scale: isSelected ? 1.2 : pulseScale,
             child: child,
@@ -1043,14 +1095,16 @@ class _CameraPin extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                    color: color.withValues(alpha: 0.35),
-                    blurRadius: 16,
-                    spreadRadius: 2),
+                  color: color.withValues(alpha: 0.35),
+                  blurRadius: 16,
+                  spreadRadius: 2,
+                ),
                 if (isSelected)
                   BoxShadow(
-                      color: CS.accent.withValues(alpha: 0.3),
-                      blurRadius: 20,
-                      spreadRadius: 4),
+                    color: CS.accent.withValues(alpha: 0.3),
+                    blurRadius: 20,
+                    spreadRadius: 4,
+                  ),
               ],
             ),
             child: Center(
@@ -1062,16 +1116,19 @@ class _CameraPin extends StatelessWidget {
                   color: color,
                   boxShadow: [
                     BoxShadow(
-                        color: color.withValues(alpha: 0.5), blurRadius: 8),
+                      color: color.withValues(alpha: 0.5),
+                      blurRadius: 8,
+                    ),
                   ],
                 ),
                 child: Center(
                   child: Text(
                     count,
                     style: const TextStyle(
-                        fontSize: 11,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800),
+                      fontSize: 11,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
@@ -1083,7 +1140,6 @@ class _CameraPin extends StatelessWidget {
   }
 }
 
-/// A colored dot + label used in the map legend.
 class _LegendDot extends StatelessWidget {
   final Color color;
   final String label;
@@ -1100,28 +1156,32 @@ class _LegendDot extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: color,
-            boxShadow: [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 6)],
+            boxShadow: [
+              BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 6),
+            ],
           ),
         ),
         const SizedBox(width: 5),
-        Text(label,
-            style: const TextStyle(color: CS.textSecondary, fontSize: 11)),
+        Text(
+          label,
+          style: const TextStyle(color: CS.textSecondary, fontSize: 11),
+        ),
       ],
     );
   }
 }
 
-/// A stat box inside the detail panel.
 class _DetailStat extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
   final Color color;
-  const _DetailStat(
-      {required this.label,
-      required this.value,
-      required this.icon,
-      required this.color});
+  const _DetailStat({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1139,31 +1199,41 @@ class _DetailStat extends StatelessWidget {
             children: [
               Icon(icon, color: color.withValues(alpha: 0.6), size: 14),
               const SizedBox(width: 6),
-              Text(label,
-                  style: TextStyle(
-                      color: color.withValues(alpha: 0.6),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5)),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color.withValues(alpha: 0.6),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.5,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(value,
-              style: TextStyle(
-                  color: color, fontSize: 26, fontWeight: FontWeight.w800)),
+          Text(
+            value,
+            style: TextStyle(
+              color: color,
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// Section header with icon and label used in the detail panel.
 class _SectionHeader extends StatelessWidget {
   final IconData icon;
   final String label;
   final Color color;
-  const _SectionHeader(
-      {required this.icon, required this.label, required this.color});
+  const _SectionHeader({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1171,24 +1241,29 @@ class _SectionHeader extends StatelessWidget {
       children: [
         Icon(icon, color: color, size: 16),
         const SizedBox(width: 8),
-        Text(label,
-            style: TextStyle(
-                color: color,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.5)),
+        Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.5,
+          ),
+        ),
       ],
     );
   }
 }
 
-/// A small chip used for bottleneck / reverse-flow cells.
 class _InfoChip extends StatelessWidget {
   final IconData icon;
   final String text;
   final Color color;
-  const _InfoChip(
-      {required this.icon, required this.text, required this.color});
+  const _InfoChip({
+    required this.icon,
+    required this.text,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1204,15 +1279,20 @@ class _InfoChip extends StatelessWidget {
         children: [
           Icon(icon, color: color.withValues(alpha: 0.6), size: 13),
           const SizedBox(width: 6),
-          Text(text,
-              style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(
+            text,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// An interactive citizen report pin on the map.
 class _ReportPin extends StatelessWidget {
   final IncidentReport report;
   final bool isSelected;
@@ -1235,8 +1315,9 @@ class _ReportPin extends StatelessWidget {
       child: AnimatedBuilder(
         animation: pulseAnimation,
         builder: (context, child) {
-          final pulseScale =
-              report.status == 'new' ? 1.0 + pulseAnimation.value * 0.15 : 1.0;
+          final pulseScale = report.status == 'new'
+              ? 1.0 + pulseAnimation.value * 0.15
+              : 1.0;
           return Transform.scale(
             scale: isSelected ? 1.25 : pulseScale,
             child: child,
@@ -1272,15 +1353,8 @@ class _ReportPin extends StatelessWidget {
               child: Container(
                 width: 24,
                 height: 24,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: color,
-                ),
-                child: Icon(
-                  report.categoryIcon,
-                  size: 13,
-                  color: Colors.white,
-                ),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+                child: Icon(report.categoryIcon, size: 13, color: Colors.white),
               ),
             ),
           ),
@@ -1290,7 +1364,6 @@ class _ReportPin extends StatelessWidget {
   }
 }
 
-/// Tab selector button at the top of detail sidebar.
 class _TabButton extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -1322,17 +1395,17 @@ class _TabButton extends StatelessWidget {
               : CS.bgSurface.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected
-                ? CS.accent
-                : CS.border.withValues(alpha: 0.5),
+            color: isSelected ? CS.accent : CS.border.withValues(alpha: 0.5),
           ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon,
-                size: 16,
-                color: isSelected ? CS.accent : CS.textSecondary),
+            Icon(
+              icon,
+              size: 16,
+              color: isSelected ? CS.accent : CS.textSecondary,
+            ),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -1348,8 +1421,7 @@ class _TabButton extends StatelessWidget {
             if (badgeCount > 0) ...[
               const SizedBox(width: 6),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: badgeColor ?? CS.riskHigh,
                   borderRadius: BorderRadius.circular(10),
@@ -1370,4 +1442,3 @@ class _TabButton extends StatelessWidget {
     );
   }
 }
-

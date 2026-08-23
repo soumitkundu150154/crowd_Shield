@@ -1,7 +1,7 @@
 class CameraConfig {
   final String id;
   final String name;
-  final double x; // normalized 0-1 position on the venue map
+  final double x;
   final double y;
   String status;
 
@@ -14,12 +14,12 @@ class CameraConfig {
   });
 
   factory CameraConfig.fromJson(Map<String, dynamic> json) => CameraConfig(
-        id: json['id'],
-        name: json['name'],
-        x: (json['x'] as num).toDouble(),
-        y: (json['y'] as num).toDouble(),
-        status: json['status'] ?? 'idle',
-      );
+    id: json['id'],
+    name: json['name'],
+    x: (json['x'] as num).toDouble(),
+    y: (json['y'] as num).toDouble(),
+    status: json['status'] ?? 'idle',
+  );
 }
 
 class VenueConfig {
@@ -36,11 +36,11 @@ class VenueConfig {
   });
 
   factory VenueConfig.fromJson(Map<String, dynamic> json) => VenueConfig(
-        venueId: json['venue_id'],
-        venueName: json['venue_name'] ?? 'Venue',
-        mapImageUrl: json['map_image_url'],
-        cameras: (json['cameras'] as List)
-            .map((c) => CameraConfig.fromJson(c))
-            .toList(),
-      );
+    venueId: json['venue_id'],
+    venueName: json['venue_name'] ?? 'Venue',
+    mapImageUrl: json['map_image_url'],
+    cameras: (json['cameras'] as List)
+        .map((c) => CameraConfig.fromJson(c))
+        .toList(),
+  );
 }

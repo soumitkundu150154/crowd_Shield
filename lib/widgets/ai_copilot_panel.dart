@@ -1,10 +1,12 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 
 class ChatEntry {
-  final String role; // 'user' or 'assistant'
+  final String role;
   final String text;
   final DateTime timestamp;
   final bool isError;
@@ -16,15 +18,9 @@ class ChatEntry {
     this.isError = false,
   }) : timestamp = timestamp ?? DateTime.now();
 
-  Map<String, String> toApiMap() => {
-        'role': role,
-        'content': text,
-      };
+  Map<String, String> toApiMap() => {'role': role, 'content': text};
 }
 
-/// A sleek, ops-center AI Safety Copilot panel powered by Groq LLaMA 3.3.
-/// Allows venue managers to ask questions, request incident assessments,
-/// get dispatch recommendations, and coordinate crowd safety in real time.
 class AiCopilotPanel extends StatefulWidget {
   final VoidCallback? onClose;
 
@@ -57,7 +53,7 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
   void initState() {
     super.initState();
     _checkAiStatus();
-    // Initial welcome message
+
     _messages.add(
       ChatEntry(
         role: 'assistant',
@@ -110,13 +106,11 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
     });
     _scrollToBottom();
 
-    // Prepare recent history for multi-turn context
     final history = _messages
         .where((m) => !m.isError)
         .map((m) => m.toApiMap())
         .toList();
 
-    // Remove the last added message since sendChatMessage sends it as the main query
     if (history.isNotEmpty) {
       history.removeLast();
     }
@@ -144,7 +138,8 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
           _messages.add(
             ChatEntry(
               role: 'assistant',
-              text: '⚠️ **Communication Error**: Unable to reach AI Copilot backend ($e).\n\nEnsure your backend server is running on `localhost:8000`.',
+              text:
+                  '⚠️ **Communication Error**: Unable to reach AI Copilot backend ($e).\n\nEnsure your backend server is running on `localhost:8000`.',
               isError: true,
             ),
           );
@@ -178,14 +173,13 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
       ),
       child: Column(
         children: [
-          // ── Header ──
           _buildHeader(),
-          // ── Quick Prompts ──
+
           _buildQuickPromptBar(),
           const Divider(height: 1, color: CS.border),
-          // ── Chat Messages ──
+
           Expanded(child: _buildMessageList()),
-          // ── Input Bar ──
+
           _buildInputBar(),
         ],
       ),
@@ -202,7 +196,6 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
       ),
       child: Row(
         children: [
-          // Glowing AI Icon
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
@@ -210,7 +203,11 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: CS.accent.withValues(alpha: 0.4)),
             ),
-            child: const Icon(Icons.auto_awesome_rounded, color: CS.accent, size: 18),
+            child: const Icon(
+              Icons.auto_awesome_rounded,
+              color: CS.accent,
+              size: 18,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -244,7 +241,9 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
                     ),
                     const SizedBox(width: 5),
                     Text(
-                      _hasGroqKey ? 'Groq ($_modelName) Active' : 'Fallback Mode (Add key in .env)',
+                      _hasGroqKey
+                          ? 'Groq ($_modelName) Active'
+                          : 'Fallback Mode (Add key in .env)',
                       style: TextStyle(
                         color: _hasGroqKey ? CS.textSecondary : CS.riskMedium,
                         fontSize: 10,
@@ -256,9 +255,13 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
               ],
             ),
           ),
-          // Clear button
+
           IconButton(
-            icon: const Icon(Icons.cleaning_services_rounded, color: CS.textMuted, size: 18),
+            icon: const Icon(
+              Icons.cleaning_services_rounded,
+              color: CS.textMuted,
+              size: 18,
+            ),
             tooltip: 'Clear Chat History',
             onPressed: () {
               setState(() {
@@ -274,7 +277,11 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
           ),
           if (widget.onClose != null)
             IconButton(
-              icon: const Icon(Icons.close_rounded, color: CS.textSecondary, size: 20),
+              icon: const Icon(
+                Icons.close_rounded,
+                color: CS.textSecondary,
+                size: 20,
+              ),
               tooltip: 'Close Copilot',
               onPressed: widget.onClose,
             ),
@@ -341,7 +348,9 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: isUser
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         children: [
           if (!isUser) ...[
             Container(
@@ -358,7 +367,9 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
                 ),
               ),
               child: Icon(
-                msg.isError ? Icons.error_outline_rounded : Icons.shield_rounded,
+                msg.isError
+                    ? Icons.error_outline_rounded
+                    : Icons.shield_rounded,
                 color: msg.isError ? CS.riskHigh : CS.accent,
                 size: 16,
               ),
@@ -403,7 +414,11 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: CS.border),
               ),
-              child: const Icon(Icons.person_rounded, color: CS.textSecondary, size: 16),
+              child: const Icon(
+                Icons.person_rounded,
+                color: CS.textSecondary,
+                size: 16,
+              ),
             ),
           ],
         ],
@@ -475,12 +490,16 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
               onSubmitted: _sendMessage,
               style: const TextStyle(color: CS.textPrimary, fontSize: 13),
               decoration: InputDecoration(
-                hintText: 'Ask Copilot for safety orders, bottleneck analysis...',
+                hintText:
+                    'Ask Copilot for safety orders, bottleneck analysis...',
                 hintStyle: const TextStyle(color: CS.textMuted, fontSize: 12),
                 filled: true,
                 fillColor: CS.bgCard,
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: const BorderSide(color: CS.border),
@@ -494,12 +513,16 @@ class _AiCopilotPanelState extends State<AiCopilotPanel> {
           ),
           const SizedBox(width: 8),
           IconButton.filled(
-            onPressed: _isLoading ? null : () => _sendMessage(_textController.text),
+            onPressed: _isLoading
+                ? null
+                : () => _sendMessage(_textController.text),
             icon: const Icon(Icons.send_rounded, size: 18),
             style: IconButton.styleFrom(
               backgroundColor: CS.accent,
               foregroundColor: CS.bg,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           ),
         ],
