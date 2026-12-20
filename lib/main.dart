@@ -24,10 +24,7 @@ class CrowdShieldApp extends StatelessWidget {
   }
 }
 
-/// Checks the backend for existing venue config on launch. A venue manager
-/// only reaches the main dashboard once a map has been uploaded AND at
-/// least one camera has been plotted — otherwise they're routed into the
-/// setup flow first, picking up wherever they left off.
+
 class _StartupGate extends StatefulWidget {
   const _StartupGate();
 

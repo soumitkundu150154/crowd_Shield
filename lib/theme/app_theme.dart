@@ -1,25 +1,21 @@
 import 'package:flutter/material.dart';
 
-// ─────────────────────────────────────────────────────────
-//  CrowdShield Dark Ops-Center Theme
-// ─────────────────────────────────────────────────────────
 
-/// Core color palette
 class CS {
   CS._();
 
-  // Backgrounds
+  
   static const Color bg = Color(0xFF0A0E1A);
   static const Color bgCard = Color(0xFF111827);
   static const Color bgSurface = Color(0xFF1A1F33);
   static const Color bgElevated = Color(0xFF1F2541);
 
-  // Accent
+  
   static const Color accent = Color(0xFF00E5CC);
   static const Color accentDim = Color(0xFF00B8A3);
   static const Color accentGlow = Color(0x4000E5CC);
 
-  // Risk
+  
   static const Color riskHigh = Color(0xFFFF4060);
   static const Color riskHighGlow = Color(0x40FF4060);
   static const Color riskMedium = Color(0xFFFFAB40);
@@ -28,16 +24,16 @@ class CS {
   static const Color riskLowGlow = Color(0x4040E080);
   static const Color riskNone = Color(0xFF4A5568);
 
-  // Text
+  
   static const Color textPrimary = Color(0xFFF0F4FF);
   static const Color textSecondary = Color(0xFF94A3C8);
   static const Color textMuted = Color(0xFF5A6A8A);
 
-  // Borders
+  
   static const Color border = Color(0xFF2A3352);
   static const Color borderGlow = Color(0xFF3A4A72);
 
-  /// Returns the risk color for a given level string.
+  
   static Color riskColor(String? level) {
     switch (level) {
       case 'HIGH':
@@ -51,7 +47,7 @@ class CS {
     }
   }
 
-  /// Returns a translucent glow color for the given risk level.
+  
   static Color riskGlow(String? level) {
     switch (level) {
       case 'HIGH':
@@ -65,7 +61,7 @@ class CS {
     }
   }
 
-  /// Risk icon for a given level.
+  
   static IconData riskIcon(String? level) {
     switch (level) {
       case 'HIGH':
@@ -80,11 +76,7 @@ class CS {
   }
 }
 
-// ─────────────────────────────────────────────────────────
-//  Glassmorphic decoration helpers
-// ─────────────────────────────────────────────────────────
 
-/// A frosted-glass card decoration.
 BoxDecoration glassCard({
   Color? borderColor,
   double borderRadius = 16,
@@ -104,7 +96,7 @@ BoxDecoration glassCard({
   );
 }
 
-/// A subtle glow outline used for selected / active elements.
+
 BoxDecoration glowBorder({
   required Color color,
   double radius = 16,
@@ -119,9 +111,7 @@ BoxDecoration glowBorder({
   );
 }
 
-// ─────────────────────────────────────────────────────────
-//  ThemeData builder
-// ─────────────────────────────────────────────────────────
+
 
 ThemeData crowdShieldTheme() {
   return ThemeData(

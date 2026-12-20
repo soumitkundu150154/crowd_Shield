@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"name": "crowd_safty_mobile",
+			"path": ".."
+		},
+		{
+			"name": "lib",
+			"path": "../../../../../demo/crowdshield_mobile/lib"
+		}
+	],
+	"settings": {}
+}
