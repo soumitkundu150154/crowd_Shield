@@ -30,7 +30,7 @@ This guide sets up all three, in order: **backend → desktop dashboard → mobi
 ## 1. Clone the repository
 
 ```bash
-git clone <your-repo-url>
+git clone <https://github.com/soumitkundu150154/crowd_Shield.git>
 cd crowdshield
 ```
 
